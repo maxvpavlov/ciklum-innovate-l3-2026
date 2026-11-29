@@ -147,11 +147,11 @@ From Session 03 learners connect their platform to Groq (free tier, `qwen/qwen3.
   - Learner practice: exercise, VERIFY and expected JSON. Guides 08–12 embed console screenshots with "CONSOLE" captions.
   - Completion criteria, including the recorded test count and the files changed.
   - Demo troubleshooting, verification scope, session close, and references.
-- **Guide–repo coupling is exact and checked by `guide-builder/check.py`.** Every guide has 9 prompts plus one per troubleshooting entry (13 in most lessons; Lesson 02 adds its layout move for 14, Lesson 03 its two real-model prompts and a fifth troubleshooting entry for 16) and 4 code excerpts.
+- **Guide–repo coupling is exact and checked by `guide-builder/check.py`.** Every guide has 9 prompts plus one per troubleshooting entry (13 in most lessons; Lesson 02 adds its layout move for 14, Lesson 03 its two real-model prompts and a fifth troubleshooting entry for 16, Lesson 04 its real-model evaluation for 14, and Lessons 05 and 06 a fifth troubleshooting entry from the 29 November 2026 learner dry run for 14 each) and 4 code excerpts.
   - Each REVIEW excerpt cites "source lines X to Y at lesson-NN" and matches that tag exactly.
   - Each "Files changed" list equals `git diff lesson-(N-1)..lesson-N`.
   - Expected JSON matches the lab output (run ids and timings vary).
-  - All 160 prompts appear verbatim in `LEARNER_PROMPTS.md`.
+  - All 163 prompts appear verbatim in `LEARNER_PROMPTS.md`.
 
   Keep all four in sync when editing any of them.
 - **Known content gaps, as of the first review:**

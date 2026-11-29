@@ -348,15 +348,17 @@ SESSIONS = {
              "Adds only what your loop lacks to pause and continue a run, then saves and rebuilds a run under its tenant "
              "and run ID, with a placeholder resume_run so the new checks import.",
              "a run saved with its pending call and rebuilt from the same file; the other tenant's lookup failing as "
-             "<code>run_not_found</code>; <b>19 passed</b>, the two new checks failing at <code>store.decide</code> until step 2."),
-            ("Build step 2", "Store the exact decision", "agent_runtime/durable.py · decide · approved_keys",
+             "<code>run_not_found</code>; no approval recorded; <b>19 passed</b>, the two new checks failing at "
+             "<code>store.decide</code> until step 2."),
+            ("Build step 2", "Store the exact decision", "agent_runtime/durable.py · decide · the approvals still valid",
              "Reaches waiting_approval with the labelled remediation fixture, shows the exact proposal and stores approve "
              "or deny with an expiry. The run you are shown stays waiting for your decision.",
              "a waiting run with no effect and its run ID, kept under <code>var/</code>; the proposed <code>mock_remediate</code> on "
              "INC-001 with its action key; <code>decide</code> tried only on throwaway runs."),
-            ("Build step 3", "Resume from the pending call", "agent_runtime/durable.py · resume_run",
+            ("Build step 3", "Resume from the pending call", "agent_runtime/durable.py · resume_run · agent_runtime/tools.py if needed",
              "Continues a stored run in the same loop with only the approvals still valid, and refuses denied or "
-             "cancelled runs.",
+             "cancelled runs. The demonstration counts effects through ToolExecutor.db, so that must be an open "
+             "connection, not a file path.",
              "an approved run resumed to <code>completed</code> with one effect, an expired approval still waiting, a "
              "denied run refused; <b>21 passed</b>."),
             ("Build step 4", "Crash on purpose", "the check pack · the crash demonstration",
@@ -367,7 +369,8 @@ SESSIONS = {
             ("Learner exercise", "Break the recovery on purpose", "a throwaway script",
              "Approves and resumes the run step 2 left waiting, as your decision; then predicts and runs a crash after the "
              "write, an expired approval, a denial and changed arguments.",
-             "your run completed; completed with one effect, still waiting, PermissionError, and a new key the old approval does not cover."),
+             "your run completed; then, each in a fresh throwaway database: completed with one effect, still waiting, "
+             "PermissionError, and a new key the old approval does not cover."),
             ("Verify the checkpoint", "Verify and push", "LESSON = 5 · commit · push",
              "Runs the full suite and the Session 05 demo unchanged on the offline mock, raises the checkpoint to 5 "
              "only if the capability is there, and pushes your work. This is the evidence, not the agent's summary.",
@@ -383,6 +386,7 @@ SESSIONS = {
             ("Recover when a restart loses the run", "When a run is gone after a restart."),
             ("Recover when two effects appear", "When the crash check counts more than one effect."),
             ("Recover when a remote effect cannot be reconciled", "When a real external system cannot confirm a write."),
+            ("Recover when the demo cannot read the effects ledger", "When the crash check cannot count effects."),
         ],
         "next": "Session 06: Supervisor, subagents and parallel coordination",
     },
@@ -415,26 +419,28 @@ SESSIONS = {
              "Validates the supervisor's proposals and starts each child with only its role's tool, a new run ID, the "
              "parent's ID and no approvals; reuses an identical contract and refuses a changed one.",
              "a logs child with only <code>log_lookup</code>; <code>task_id_conflict</code> and "
-             "<code>child_privilege_escalation</code> shown; <b>21 passed</b>."),
+             "<code>child_privilege_escalation</code> shown; the answer citing <code>log-astro-001</code> and "
+             "<code>rb-pool-v1</code>; no budget or batch hook yet; <b>21 passed</b>."),
             ("Build step 2", "One shared budget", "agent_runtime/supervisor.py · SharedBudget",
              "Reserves a child's share before it starts and settles what it used afterwards, with limits on agents, depth "
              "and tokens.",
-             "110 fixture tokens spent by the INC-001 team; with <code>max_agents=1</code> one child and "
-             "<code>insufficient_evidence</code>."),
+             "a measured reservation (about 1,500 per child); 110 fixture tokens spent by the INC-001 team; with "
+             "<code>max_agents=1</code> one child and <code>insufficient_evidence</code>."),
             ("Build step 3", "Parallel, with a deadline", "new · agent_runtime/coordination.py · agent_runtime/core.py",
              "Schedules independent work with a concurrency limit and a deadline, and lets the supervisor run its "
              "children in parallel through a small batch hook in the loop.",
-             "a cycle refused, a dependant blocked, a slow item cancelled at the deadline, and the parallel run faster "
-             "than the sequential one, in a throwaway script; <b>21 passed</b>."),
+             "a cycle refused, a dependant blocked, a slow item cancelled at the deadline, a cancelled child charged in "
+             "full, and the parallel run faster than the sequential one, in a throwaway script; <b>21 passed</b>."),
             ("Build step 4", "Replies and review", "agent_runtime/coordination.py · accept_reply · bounded_review",
              "Accepts only the reply that matches its request at the next version, and stops a review that never "
              "converges at its round limit.",
              "a mismatched and a stale reply refused, the review escalated; the Lesson 06 tests import at last: <b>29 passed</b>."),
             ("Learner exercise", "Break the coordination on purpose", "a throwaway script",
              "Predicts, then runs: one agent allowed, a child above its parent's tools, a reused task ID, a slow worker, "
-             "a failed predecessor and a stale reply, and compares the team with the single agent.",
-             "insufficient_evidence, child_privilege_escalation, task_id_conflict, partial, blocked, ValueError; 170 "
-             "fixture tokens against 75."),
+             "a failed predecessor and a stale reply, and compares the team, sequential and parallel, with one agent "
+             "that has both read tools.",
+             "insufficient_evidence, child_privilege_escalation, task_id_conflict, blocked, partial, ValueError; 170 "
+             "fixture tokens and 6 model calls against 75 and 3, faster only in parallel."),
             ("Verify the checkpoint", "Verify and push", "LESSON = 6 · commit · push",
              "Runs the full suite and the Session 06 demo unchanged on the offline mock, raises the checkpoint to 6 "
              "only if the capability is there, and pushes your work. This is the evidence, not the agent's summary.",
@@ -450,6 +456,7 @@ SESSIONS = {
             ("Recover when the parent declares success with one failed child", "When the answer is complete despite a failed child."),
             ("Recover when the scheduler appears to hang", "When scheduled work never finishes."),
             ("Recover when parallel execution is not faster", "When the parallel run takes as long as the sequential one."),
+            ("Recover when the supervisor's answer cites no evidence", "When the answer is complete but cites nothing."),
         ],
         "next": "Session 07: A2A across independent agent services",
     },
