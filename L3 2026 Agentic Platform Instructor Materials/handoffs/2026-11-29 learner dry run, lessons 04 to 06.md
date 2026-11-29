@@ -1,21 +1,64 @@
-# Handoff: progress my learner project from Lesson 03 to 06, with Lesson 06 as a dry run
+# Handoff: take over the learner dry run, Lessons 04 to 06, on the instructor's own project
 
-Written 29 November 2026 by the cloud session that authors the course materials, for the Claude Code session
-on the instructor's own computer. Read all of it before you start.
+Written on 29 November 2026 by a cloud Claude Code session (claude.ai/code) for a Claude Code session on the
+instructor's own computer: you. You have none of that session's conversation, so this file is the whole of what
+you need. Read it to the end before you do anything.
 
-## Why
+## Where you come in
 
-The course's dry runs so far started from the reference code or from code a cloud agent wrote, not from a
-project a learner's coding agent built from the prompts. Learner projects differ in ways the checks don't
-catch (in one, `run_agent` never caught `ApprovalRequired`, yet every check up to Lesson 04 passed). This
-run uses the instructor's real learner project, which a coding agent built from the published prompts up to
-Lesson 03.
+**The course.** The instructor teaches *Innovate: Building Agentic Platforms* (Ciklum, L3, 2026), twelve
+sessions in which learners build a sandboxed incident-investigation agent platform. Learners don't type code:
+they give prompts, in a fixed order per session, to their own coding agent. Each session's material is:
+
+- a presenter page on GitHub Pages, with the session's prompts;
+- the same prompts in `LEARNER_PROMPTS.md`;
+- a check pack in the learner kit (`learner-kit/lessons/NN`): tests, a lab and the interfaces the tests need.
+
+A lesson is done when its full test suite passes unchanged and `LESSON` in `course/__init__.py` is raised.
+
+**The course repository.** github.com/maxvpavlov/ciklum-innovate-l3-2026, which is public. It holds the pages,
+the prompts, the instructor guides, the learner kit and a finished reference implementation (the instructor's
+answer key, which learners' agents must not use). Its `CLAUDE.md` describes the conventions. The parts that
+matter here are "Learners build from the kit, not the reference" and the teaching stances, such as "a coding
+agent's completion message is not evidence".
+
+**Where the materials stand.** The cloud session has been driving the authoring with the instructor:
+
+- Session 05 was taught on 25 November. Session 06, *Supervisor, subagents and parallel coordination*, is
+  taught on 2 December, and its page, prompts-only page and L&D document are published.
+- To test the prompts, the cloud session ran dry runs: Lesson 05 twice and Lesson 06 once. Its own agents
+  played the learner's agent, and each fix it found went into the materials. The gaps they found are listed
+  under "Order" below.
+- But every one of those runs started from the reference code or from code a cloud agent wrote. A real
+  learner's project is whatever their coding agent built, and it differs in ways the checks don't catch. In
+  one, `run_agent` never caught `ApprovalRequired`, yet every check up to Lesson 04 passed. So those dry runs
+  could not show what a real learner will hit.
+
+**Why you.** The instructor is also a learner: their own project, which their coding agent built from the
+published prompts, is at Lesson 03. It lives on this computer, and its remote is on gitlab.ciklum.net. The cloud
+session can reach neither. You can.
+
+**What you own, and what you don't.**
+
+- You own the run: setting it up, feeding the prompts, checking every step, the log and the report.
+- You do **not** change the course materials: no pages, prompts, kit files, guides or reference code. The cloud
+  session owns those, and it fixes them from your report. Your only write to the course repository is the
+  report, on its own branch.
+
+**Where things are on this computer.** You may have been started in any folder, so use these paths, not your
+working directory. Write paths as `~/...` in anything you commit.
+
+- The course copy, read-only: `~/agentic-course/course`. It is a clone of the course repository, and the
+  learner's agent reads the kit there.
+- The learner project: `~/agentic-course/my-platform`.
+- The run's log: `~/agentic-course/dry-run-log.md`.
 
 Goals, in order:
 
-1. Move the instructor's project from Lesson 03 to Lesson 05 with the published prompts. The instructor wants
-   this progress kept. Also record where the Lesson 04 and 05 prompts cause friction.
-2. Apply Lesson 06 as a dry run of its prompts on that real code, and report every gap.
+1. Move the instructor's project from Lesson 03 to Lesson 05 with the published prompts, and record where the
+   Lesson 04 and 05 prompts cause friction. The instructor wants this progress kept: it is their real course
+   project.
+2. Apply Lesson 06 to that real code as a dry run of its prompts, keep the result, and report every gap.
 
 ## Run it unattended
 
