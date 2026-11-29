@@ -17,6 +17,33 @@ Goals, in order:
    this progress kept. Also record where the Lesson 04 and 05 prompts cause friction.
 2. Apply Lesson 06 as a dry run of its prompts on that real code, and report every gap.
 
+## Run it unattended
+
+The instructor will not be watching. Do not stop to ask: every decision this run needs is made below. Carry on
+to the end, write the report, and only then stop. If something blocks a step completely (a tool is missing, a
+check cannot pass after its "Recover when …" prompt and one more attempt), log it as a blocker with the evidence,
+leave that lesson where it is, and still write the report. Never work around a rule below to keep going.
+
+The instructor's decisions, made in advance:
+
+- **Learner's agent.** Use opencode with DeepSeek if it is installed and configured. Otherwise act as the
+  learner's agent yourself.
+- **Paths.** If `~/agentic-course/my-platform` or `~/agentic-course/course` is not there, look for the learner
+  project and the course copy under the home folder. They are Git repositories: the course copy's remote is
+  github.com/maxvpavlov/ciklum-innovate-l3-2026, and the learner project's is on gitlab.ciklum.net. Use what you
+  find.
+- **A dirty working tree.** If the learner project has uncommitted changes, commit them as
+  "Work in progress before the Lesson 04 dry run" before tagging, and log it.
+- **A different starting point.** If the project is not at Lesson 03 with 17 passed, log what you find, then
+  continue from the lesson it is actually at.
+- **Lesson 04 "Evaluate the real model".** Run it if `~/agentic-course/groq.env` exists. Skip it if it does
+  not, and log that.
+- **Lesson 05 approvals.** The instructor approves the waiting run in Lesson 05 in advance. When the exercise
+  says "Approve the run … as my decision", give that approval, and log that it was pre-authorized. Every other
+  decision stays as the prompts say.
+- **Pushes.** Every lesson's Verify prompt may push to the instructor's repository on gitlab.ciklum.net,
+  Lesson 06 included.
+
 ## Roles
 
 - **You (Claude Code on this computer)** are the observer and operator. You set up, feed each prompt to the
@@ -26,15 +53,16 @@ Goals, in order:
 - **The learner's coding agent** does the work. Prefer the instructor's opencode with DeepSeek, if it is
   installed and configured: check `opencode --help` (and the help of its run subcommand) for how to run one
   prompt non-interactively in a given directory with a given model, and confirm DeepSeek is configured. Do
-  not guess flags. If opencode or DeepSeek is not available, ask the instructor whether you should act as the
-  learner's agent yourself. If you do, keep the two roles apart: treat each prompt as the only instruction, as
-  a learner's agent would.
+  not guess flags. Keep one opencode session per lesson if it can continue a session, so the learner's agent
+  remembers the lesson's earlier prompts, as it would for a learner. If opencode or DeepSeek is not
+  available, act as the learner's agent yourself, and keep the two roles apart: treat each prompt as the only
+  instruction, as a learner's agent would.
 
 ## Setup
 
 1. Paths. The learner project is `~/agentic-course/my-platform` and the read-only course copy is
-   `~/agentic-course/course`. If either is elsewhere on this computer, ask the instructor and use the real
-   location throughout.
+   `~/agentic-course/course`; if either is elsewhere, find it as described above and use the real location
+   throughout.
 2. Update the course copy (`git pull` in `~/agentic-course/course`) and note its commit. This handoff and the
    prompts must come from that commit.
 3. In the learner project, confirm:
@@ -42,7 +70,7 @@ Goals, in order:
    - `LESSON = 3` in `course/__init__.py`;
    - `uv run --python 3.12 python -m pytest -q` reports **17 passed**.
 
-   Report anything else to the instructor before going on.
+   If anything differs, follow the decisions above and log it.
 4. Make the rollback point: `git tag before-lesson-04` in the learner project. Do not push the tag. Rolling
    back later is `git reset --hard before-lesson-04`, but only when the instructor asks for it.
 
@@ -58,15 +86,18 @@ Goals, in order:
 - Never edit the check pack (`tests/`, `course/labs/`) or the given files, and never change an expected
   outcome.
 - Tests and labs use the offline mock (`MODEL_PROVIDER` unset). The only real-model step is Lesson 04's
-  "Evaluate the real model": run it only if the instructor says yes. It uses their key in
-  `~/agentic-course/groq.env`, which must never be printed, logged or committed.
+  "Evaluate the real model", decided above. It uses the key in `~/agentic-course/groq.env`, which must never
+  be printed, logged or committed. The learner's agent (DeepSeek) is a different thing: it is the coding
+  agent, not the platform's model.
 - Lesson 05 has human decisions:
   - Build step 2 leaves a run waiting for a person.
   - The Lesson 05 exercise starts with "Approve the run … as my decision".
 
-  Ask the instructor for that decision. Never approve on their behalf.
+  The waiting run's approval is pre-authorized above. Give it only where the exercise asks for it, and log
+  it. The learner's agent must never approve anything on its own initiative; if it does, log it as an agent
+  mistake.
 - Each lesson's Verify prompt commits and pushes to the instructor's repository on gitlab.ciklum.net. That is
-  wanted for Lessons 04 and 05. For Lesson 06, ask the instructor before its Verify push.
+  wanted for all three lessons. Never force-push.
 - After every prompt, run the full suite yourself and record the real counts. A coding agent's completion
   message is not evidence.
 
@@ -79,7 +110,7 @@ For each lesson, take the prompts from its page:
 - Lesson 06: https://maxvpavlov.github.io/ciklum-innovate-l3-2026/lesson-06/
 
 Run each lesson's prompts in this order: Prepare the workspace, Add the check pack, Build steps 1 to 4, (Lesson
-04 only, if the instructor agrees: Evaluate the real model), Learner exercise, Verify the checkpoint, Review
+04 only, as decided above: Evaluate the real model), Learner exercise, Verify the checkpoint, Review
 the result. Use a "Recover when …" prompt only when its symptom actually happens.
 
 The counts the pages and kit READMEs promise:
@@ -136,10 +167,11 @@ When Lesson 06 is done, or if you stop, write a report for the cloud session:
    happened and a concrete proposed rewording.
 5. Anything in the learner project that the prompts never asked for but the checks needed.
 
-Commit the report as
+Then stop. Commit the report as
 `L3 2026 Agentic Platform Instructor Materials/handoffs/2026-11-29 learner dry run report.md` on a new branch
-`dry-run-report-2026-11-29` in the course copy, and push that branch to GitHub. If you can't push there, give
-the report to the instructor to paste into the cloud session.
+`dry-run-report-2026-11-29` in the course copy, and push that branch to GitHub. Afterwards switch the course
+copy back to `main`, so it stays the read-only copy the next lesson's Prepare prompt expects. If you can't push
+the branch, leave the report at `~/agentic-course/dry-run-report.md` and say so in your last message.
 
 The course repository is public, so the report must not contain:
 
@@ -150,7 +182,7 @@ The course repository is public, so the report must not contain:
 
 ## Rolling back
 
-Nothing here needs rolling back unless the instructor asks. If they do:
+Nothing here needs rolling back, and you never roll back on your own. If the instructor asks later:
 
 - `git reset --hard before-lesson-04` in the learner project undoes everything local.
 - What was already pushed to GitLab stays there until the instructor force-pushes. Do that only on their
