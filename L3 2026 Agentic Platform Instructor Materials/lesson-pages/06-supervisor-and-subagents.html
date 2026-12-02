@@ -179,6 +179,58 @@ svg .done { fill: var(--sheet); stroke: var(--tool); stroke-width: 2; }
 svg .donetxt { fill: var(--tool); font-size: 15px; font-weight: 600; }
 svg .frame { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 5; }
 
+/* Session 06, two kinds of team: windows, the host app's channel and the application's gate */
+svg .winbody { fill: var(--sheet); }
+svg .winbar { fill: var(--paper); }
+svg .runbar { fill: var(--paper); }
+svg .winrule { stroke: var(--rule); stroke-width: 1.2; fill: none; }
+svg .winframe { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+svg .winframe.stopped { stroke-dasharray: 7 5; stroke: var(--muted); }
+svg .windot { fill: var(--rule); }
+svg .wintitle { font-size: 12px; font-weight: 600; fill: var(--muted); }
+svg .runframe { fill: none; stroke: var(--model); stroke-width: 2; }
+svg .childframe { fill: none; stroke: var(--tool); stroke-width: 2.5; }
+svg .gauge { fill: var(--paper); stroke: var(--rule); stroke-width: 1; }
+svg .gaugefill { fill: var(--model); opacity: .55; }
+svg .allowfill { fill: var(--signal); opacity: .8; }
+svg .tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; fill: var(--muted); }
+svg .chantag { fill: var(--model); }
+svg .apptag { fill: var(--signal); }
+svg .modeltxt { font-size: 12px; font-weight: 600; fill: var(--model); }
+svg .tooltxt { font-size: 12px; font-weight: 600; fill: var(--tool); }
+svg .inktxt { font-size: 12px; font-weight: 600; fill: var(--ink); }
+svg .modelpath { stroke: var(--model); fill: none; stroke-width: 1.8; }
+svg .modelhead { fill: var(--model); }
+svg .errhead { fill: var(--signal); }
+svg .person { fill: none; stroke: var(--ink); stroke-width: 1.8; }
+svg .bus { fill: var(--paper); stroke: var(--model); stroke-width: 1.5; }
+svg .chan { fill: none; stroke: var(--model); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 1 9;
+  animation: chanflow 1.4s linear infinite; }
+svg .chan.rev { animation-direction: reverse; }
+@keyframes chanflow { to { stroke-dashoffset: -20; } }
+@media (prefers-reduced-motion: reduce) { svg .chan { animation: none; } }
+svg .env { fill: var(--sheet); stroke: var(--model); stroke-width: 1.6; }
+svg .envflap { fill: none; stroke: var(--model); stroke-width: 1.6; }
+svg .envstop { fill: var(--sheet); stroke: var(--signal); stroke-width: 1.6; }
+svg .envstopflap { fill: none; stroke: var(--signal); stroke-width: 1.6; }
+svg .bolt { fill: var(--model); }
+svg .stopsig { fill: var(--signal); }
+svg .ticket { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.6; }
+svg .tear { stroke: var(--rule); stroke-width: 1.5; stroke-dasharray: 3 4; fill: none; }
+svg .gate { fill: var(--signal-soft); stroke: var(--signal); stroke-width: 2.5; }
+svg .station { fill: var(--sheet); stroke: var(--signal); stroke-width: 2; }
+svg .stationnum { font-size: 12px; font-weight: 700; fill: var(--signal); }
+svg .chev { fill: none; stroke: var(--signal); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+svg .applink { fill: none; stroke: var(--signal); stroke-width: 1.8; stroke-dasharray: 4 4; }
+svg .resv { fill: var(--signal-soft); stroke: var(--signal); stroke-width: 1.5; }
+svg .freebud { fill: var(--paper); stroke: var(--rule); stroke-width: 1.5; }
+svg .segtxt { font-size: 11px; font-weight: 600; fill: var(--signal); }
+svg .segtxt.free { fill: var(--muted); }
+svg .lockbody { fill: var(--tool); }
+svg .lockshackle { fill: none; stroke: var(--tool); stroke-width: 1.8; }
+svg .clock { fill: var(--sheet); stroke: var(--signal); stroke-width: 2.2; }
+svg .hand { stroke: var(--signal); stroke-width: 2; stroke-linecap: round; fill: none; }
+
 /* Comparison */
 .compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
 .compare > div { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 20px; display: grid; gap: 10px; align-content: start; }
@@ -411,6 +463,247 @@ footer { padding-block: 40px 80px; border-top: 1px solid var(--rule); color: var
       <dt>work item, deadline</dt><dd>The scheduler's unit of work and the time limit for the whole batch. Unfinished work at the deadline is cancelled; finished work is kept.</dd>
       <dt>envelope, artifact version</dt><dd>A reply carries the request's correlation, task and artifact IDs and the next version number, so a late or misdirected reply cannot overwrite newer evidence.</dd>
     </dl>
+  </div>
+</section>
+
+<section class="ch" id="teams">
+  <p class="eyebrow"><span>Two kinds of team</span></p>
+  <h2>Your coding agent runs a team too: the same shape, different rules</h2>
+  <div class="stack">
+    <p class="lede" style="margin-top:0">You already work with a team of agents: when your coding agent splits a task, its orchestrator session starts subagent sessions. Today's supervisor has the same shape with different rules. The two diagrams put the same parts in the same places, so compare them part by part: the orchestrator or supervisor at the top, its children at the bottom, and between them either a channel the host app keeps open or a gate the application controls. Blue marks what a model chooses, orange what the application checks, and green the one tool a child may use.</p>
+    <h3>In your coding agent: loose by design</h3>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 900 510" role="img" aria-label="Your coding agent&#x27;s team, loose by design. You sit at the keyboard, asking and steering the orchestrator session, which plans, writes each brief and combines the results; its model decides how many subagents to start, what each is told and when to step in. The host app keeps one message channel open both ways between the orchestrator and every subagent: spawn, brief, message and stop go down, progress and results come back. Below are three subagent sessions, each a window exactly as large as the orchestrator&#x27;s, starting from its brief alone, with the session&#x27;s tools or a chosen set. Session 1 searches the logs and returns a result; session 2 reads the runbooks and is redirected by a message while it works; session 3 drafts a fix and is stopped because it is no longer needed. The host app limits only how many run at once and their permissions.">
+          <circle class="person" cx="110" cy="50" r="17"/>
+          <path class="person" d="M74 112 Q74 78 110 78 Q146 78 146 112"/>
+          <path class="ink" d="M64 120 H156"/>
+          <text class="lbl" x="40" y="144">You, at the keyboard</text>
+          <text class="small" x="40" y="162">watch, steer, answer prompts</text>
+          <path class="ink" d="M168 64 H317"/><path class="arrowhead" d="M321 64 l-8 -5 v10z"/>
+          <text class="small" x="176" y="56">ask and steer</text>
+          <rect class="winbody" x="325" y="20" width="250" height="150" rx="10"/>
+          <path class="winbar" d="M335 20 H565 Q575 20 575 30 V46 H325 V30 Q325 20 335 20 Z"/><path class="winrule" d="M325 46 H575"/>
+          <circle class="windot" cx="339" cy="33" r="4"/>
+          <circle class="windot" cx="352" cy="33" r="4"/>
+          <circle class="windot" cx="365" cy="33" r="4"/>
+          <text class="wintitle" x="379" y="37">orchestrator session</text>
+          <text class="lbl" x="339" y="70">Plans, briefs, combines</text>
+          <text class="small" x="339" y="88">tools: all of the session's</text>
+          <text class="modeltxt" x="339" y="106">decides how many, and when</text>
+          <text class="small" x="339" y="128">context window</text>
+          <text class="small" x="561" y="128" text-anchor="end">full size</text>
+          <rect class="gauge" x="339" y="136" width="222" height="12" rx="6"/>
+          <rect class="gaugefill" x="339" y="136" width="151.0" height="12" rx="6"/>
+          <rect class="winframe" x="325" y="20" width="250" height="150" rx="10"/>
+          <rect class="frame" x="610" y="20" width="250" height="150" rx="10"/>
+          <text class="lbl" x="626" y="48">Who decides</text>
+          <text class="modeltxt" x="626" y="72">the orchestrator's model:</text>
+          <text class="small" x="626" y="90">how many, what each is told,</text>
+          <text class="small" x="626" y="108">when to step in</text>
+          <text class="inktxt" x="626" y="134">the host app:</text>
+          <text class="small" x="626" y="152">how many at once, permissions</text>
+          <path class="modelpath" d="M436 170 V211"/><path class="modelhead" d="M436 215 l-5 -8 h10z"/>
+          <path class="ink" d="M464 215 V174"/><path class="arrowhead" d="M464 170 l-5 8 h10z"/>
+          <text class="modeltxt" x="428" y="198" text-anchor="end">spawn · brief · message · stop</text>
+          <text class="small" x="472" y="198">results · progress</text>
+          <text class="tag chantag" x="860" y="207" text-anchor="end">HOST APP · ONE CHANNEL, BOTH WAYS</text>
+          <rect class="bus" x="40" y="215" width="820" height="44" rx="22"/>
+          <path class="chan" d="M64 231 H836"/>
+          <path class="chan rev" d="M64 243 H836"/>
+          <rect class="env" x="152" y="228" width="26" height="18" rx="2"/><path class="envflap" d="M152 228 L165 239 L178 228"/>
+          <rect class="env" x="437" y="228" width="26" height="18" rx="2"/><path class="envflap" d="M437 228 L450 239 L463 228"/>
+          <rect class="envstop" x="722" y="228" width="26" height="18" rx="2"/><path class="envstopflap" d="M722 228 L735 239 L748 228"/>
+          <path class="modelpath" d="M151 259 V301"/><path class="modelhead" d="M151 305 l-5 -8 h10z"/>
+          <path class="ink" d="M179 305 V263"/><path class="arrowhead" d="M179 259 l-5 8 h10z"/>
+          <text class="modeltxt" x="145" y="287" text-anchor="end">brief</text>
+          <text class="small" x="185" y="287">result</text>
+          <path class="modelpath" d="M436 259 V301"/><path class="modelhead" d="M436 305 l-5 -8 h10z"/>
+          <path class="ink" d="M464 305 V263"/><path class="arrowhead" d="M464 259 l-5 8 h10z"/>
+          <text class="modeltxt" x="430" y="287" text-anchor="end">message mid-run</text>
+          <text class="small" x="470" y="287">progress, result</text>
+          <path class="err" d="M721 259 V301"/><path class="errhead" d="M721 305 l-5 -8 h10z"/>
+          <text class="errlbl" x="715" y="287" text-anchor="end">stop</text>
+          <rect class="winbody" x="40" y="305" width="250" height="150" rx="10"/>
+          <path class="winbar" d="M50 305 H280 Q290 305 290 315 V331 H40 V315 Q40 305 50 305 Z"/><path class="winrule" d="M40 331 H290"/>
+          <circle class="windot" cx="54" cy="318" r="4"/>
+          <circle class="windot" cx="67" cy="318" r="4"/>
+          <circle class="windot" cx="80" cy="318" r="4"/>
+          <text class="wintitle" x="94" y="322">subagent session 1</text>
+          <text class="lbl" x="54" y="355">Searches the logs</text>
+          <text class="small" x="54" y="373">tools: the session's, or a set</text>
+          <text class="small" x="54" y="391">starts from its brief alone</text>
+          <text class="small" x="54" y="413">context window</text>
+          <text class="small" x="276" y="413" text-anchor="end">same size</text>
+          <rect class="gauge" x="54" y="421" width="222" height="12" rx="6"/>
+          <rect class="gaugefill" x="54" y="421" width="66.6" height="12" rx="6"/>
+          <rect class="winframe" x="40" y="305" width="250" height="150" rx="10"/>
+          <rect class="winbody" x="325" y="305" width="250" height="150" rx="10"/>
+          <path class="winbar" d="M335 305 H565 Q575 305 575 315 V331 H325 V315 Q325 305 335 305 Z"/><path class="winrule" d="M325 331 H575"/>
+          <circle class="windot" cx="339" cy="318" r="4"/>
+          <circle class="windot" cx="352" cy="318" r="4"/>
+          <circle class="windot" cx="365" cy="318" r="4"/>
+          <text class="wintitle" x="379" y="322">subagent session 2</text>
+          <text class="lbl" x="339" y="355">Reads the runbooks</text>
+          <text class="small" x="339" y="373">tools: the session's, or a set</text>
+          <text class="modeltxt" x="339" y="391">redirected while it works</text>
+          <text class="small" x="339" y="413">context window</text>
+          <text class="small" x="561" y="413" text-anchor="end">same size</text>
+          <rect class="gauge" x="339" y="421" width="222" height="12" rx="6"/>
+          <rect class="gaugefill" x="339" y="421" width="97.7" height="12" rx="6"/>
+          <rect class="winframe" x="325" y="305" width="250" height="150" rx="10"/>
+          <path class="bolt" d="M559 310 L553 319 H557 L555 326 L561 317 H557 Z"/>
+          <rect class="winbody" x="610" y="305" width="250" height="150" rx="10"/>
+          <path class="winbar" d="M620 305 H850 Q860 305 860 315 V331 H610 V315 Q610 305 620 305 Z"/><path class="winrule" d="M610 331 H860"/>
+          <circle class="windot" cx="624" cy="318" r="4"/>
+          <circle class="windot" cx="637" cy="318" r="4"/>
+          <circle class="windot" cx="650" cy="318" r="4"/>
+          <text class="wintitle" x="664" y="322">subagent session 3</text>
+          <text class="lbl" x="624" y="355">Drafts a fix</text>
+          <text class="small" x="624" y="373">tools: the session's, or a set</text>
+          <text class="errlbl" x="624" y="391">stopped: not needed after all</text>
+          <text class="small" x="624" y="413">context window</text>
+          <text class="small" x="846" y="413" text-anchor="end">same size</text>
+          <rect class="gauge" x="624" y="421" width="222" height="12" rx="6"/>
+          <rect class="gaugefill" x="624" y="421" width="40.0" height="12" rx="6"/>
+          <rect class="winframe stopped" x="610" y="305" width="250" height="150" rx="10"/>
+          <polygon class="stopsig" points="849.4,321.1 845.1,325.4 838.9,325.4 834.6,321.1 834.6,314.9 838.9,310.6 845.1,310.6 849.4,314.9"/>
+          <text class="small" x="450" y="494" text-anchor="middle">The orchestrator's model decides; the host app carries every message; you watch it all.</text>
+        </svg>
+      </div>
+      <figcaption>Each subagent works in a window as large as the orchestrator's, starting from its brief, not the orchestrator's history: that clean start is what makes delegating worth it. The host app keeps one channel open both ways, so the orchestrator can redirect or stop a subagent mid-run, and you watch throughout.</figcaption>
+    </figure>
+    <h3>In the platform you build today: strict by design</h3>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 900 530" role="img" aria-label="The platform team you build today, strict by design, drawn in the same places. An investigation, INC-001 for tenant astro, is submitted to the platform and starts the supervisor run P; no one watches the run. The supervisor plans and combines; its only tool is delegate, so it can propose a contract (task_id, role, objective) but never start a child. Every contract passes the application&#x27;s gate, which checks it in order: 1, the contract schema; 2, whether the task ID was seen before; 3, the role maps to one tool within the parent&#x27;s; 4, a reservation from the shared budget of 5,000 tokens, at most 2 agents and depth 1. Only then does the application start a child. Child run L, parent P, role logs, has only log_lookup; child run R, parent P, role runbooks, has only runbook_search; neither has approvals, nothing reaches either while it runs, and each has an allowance of 1,800 reserved tokens instead of a full window. Each returns one answer, matched by task ID. A third child would be refused as delegation_budget. A deadline cancels unfinished work and charges its full share.">
+          <path class="ticket" d="M50 20 H240 Q250 20 250 30 V85 A10 10 0 0 0 250 105 V160 Q250 170 240 170 H50 Q40 170 40 160 V105 A10 10 0 0 0 40 85 V30 Q40 20 50 20 Z"/>
+          <path class="tear" d="M54 95 H236"/>
+          <text class="tag" x="58" y="46">INVESTIGATION</text>
+          <text class="lbl" x="58" y="72">INC-001 · astro</text>
+          <text class="small" x="58" y="126">submitted to the platform</text>
+          <text class="small" x="58" y="146">no one watches the run</text>
+          <path class="ink" d="M254 64 H317"/><path class="arrowhead" d="M321 64 l-8 -5 v10z"/>
+          <text class="small" x="262" y="56">starts</text>
+          <rect class="winbody" x="325" y="20" width="250" height="150" rx="10"/>
+          <path class="runbar" d="M335 20 H565 Q575 20 575 30 V46 H325 V30 Q325 20 335 20 Z"/><path class="winrule" d="M325 46 H575"/>
+          <text class="tag" x="339" y="38">SUPERVISOR RUN · P</text>
+          <text class="lbl" x="339" y="70">Plans and combines</text>
+          <text class="tooltxt" x="339" y="88">tool: delegate only</text>
+          <text class="small" x="339" y="106">proposes; never starts a child</text>
+          <text class="small" x="339" y="128">own limits</text>
+          <text class="small" x="561" y="128" text-anchor="end">steps · tokens</text>
+          <rect class="gauge" x="339" y="136" width="222" height="12" rx="6"/>
+          <rect class="allowfill" x="339" y="136" width="53.3" height="12" rx="6"/>
+          <rect class="runframe" x="325" y="20" width="250" height="150" rx="10"/>
+          <rect class="box" x="610" y="20" width="250" height="150" rx="10"/>
+          <text class="lbl" x="626" y="48">Shared budget · 5,000</text>
+          <text class="small" x="626" y="68">2 agents at most · depth 1</text>
+          <rect class="resv" x="624" y="84" width="79.9" height="24" rx="4"/>
+          <rect class="resv" x="703.9" y="84" width="79.9" height="24" rx="4"/>
+          <rect class="freebud" x="783.8" y="84" width="62.2" height="24" rx="4"/>
+          <text class="segtxt" x="664.0" y="100" text-anchor="middle">L 1,800</text>
+          <text class="segtxt" x="743.9" y="100" text-anchor="middle">R 1,800</text>
+          <text class="segtxt free" x="814.9" y="100" text-anchor="middle">1,400</text>
+          <text class="small" x="626" y="134">reserve before a child starts,</text>
+          <text class="small" x="626" y="152">settle what it used after</text>
+          <path class="applink" d="M735 170 V215"/>
+          <path class="modelpath" d="M436 170 V211"/><path class="modelhead" d="M436 215 l-5 -8 h10z"/>
+          <path class="ink" d="M464 215 V174"/><path class="arrowhead" d="M464 170 l-5 8 h10z"/>
+          <text class="modeltxt" x="428" y="198" text-anchor="end">delegate(task_id, role, objective)</text>
+          <text class="small" x="472" y="198">answers, by task ID</text>
+          <rect class="gate" x="40" y="215" width="820" height="62" rx="12"/>
+          <text class="tag apptag" x="58" y="237">THE APPLICATION CHECKS EVERY CONTRACT, THEN STARTS THE CHILD</text>
+          <circle class="station" cx="70" cy="257" r="10"/>
+          <text class="stationnum" x="70" y="261" text-anchor="middle">1</text>
+          <text class="inktxt" x="88" y="261">contract schema</text>
+          <circle class="station" cx="270" cy="257" r="10"/>
+          <text class="stationnum" x="270" y="261" text-anchor="middle">2</text>
+          <text class="inktxt" x="288" y="261">task ID seen?</text>
+          <circle class="station" cx="470" cy="257" r="10"/>
+          <text class="stationnum" x="470" y="261" text-anchor="middle">3</text>
+          <text class="inktxt" x="488" y="261">role → one tool</text>
+          <circle class="station" cx="670" cy="257" r="10"/>
+          <text class="stationnum" x="670" y="261" text-anchor="middle">4</text>
+          <text class="inktxt" x="688" y="261">reserve budget</text>
+          <path class="chev" d="M226 252 l6 5 l-6 5"/>
+          <path class="chev" d="M428 252 l6 5 l-6 5"/>
+          <path class="chev" d="M628 252 l6 5 l-6 5"/>
+          <path class="err" d="M151 277 V316"/><path class="errhead" d="M151 320 l-5 -8 h10z"/>
+          <path class="ink" d="M179 320 V281"/><path class="arrowhead" d="M179 277 l-5 8 h10z"/>
+          <text class="errlbl" x="145" y="304" text-anchor="end">starts</text>
+          <text class="small" x="185" y="304">one answer</text>
+          <path class="err" d="M436 277 V316"/><path class="errhead" d="M436 320 l-5 -8 h10z"/>
+          <path class="ink" d="M464 320 V281"/><path class="arrowhead" d="M464 277 l-5 8 h10z"/>
+          <text class="errlbl" x="430" y="304" text-anchor="end">starts</text>
+          <text class="small" x="470" y="304">one answer</text>
+          <path class="err" d="M721 277 V314"/><path class="err" d="M711 316 H731"/>
+          <rect class="winbody" x="40" y="320" width="250" height="150" rx="10"/>
+          <path class="runbar" d="M50 320 H280 Q290 320 290 330 V346 H40 V330 Q40 320 50 320 Z"/><path class="winrule" d="M40 346 H290"/>
+          <text class="tag" x="54" y="338">CHILD RUN L · PARENT P</text>
+          <text class="lbl" x="54" y="370">Role: logs</text>
+          <text class="tooltxt" x="54" y="388">tool: log_lookup only</text>
+          <text class="small" x="54" y="406">no approvals · nothing mid-run</text>
+          <text class="small" x="54" y="428">allowance</text>
+          <text class="small" x="276" y="428" text-anchor="end">1,800 reserved</text>
+          <rect class="gauge" x="54" y="436" width="222" height="12" rx="6"/>
+          <rect class="allowfill" x="54" y="436" width="79.9" height="12" rx="6"/>
+          <rect class="childframe" x="40" y="320" width="250" height="150" rx="10"/>
+          <path class="lockshackle" d="M266 331 V328 A4 4 0 0 1 274 328 V331"/><rect class="lockbody" x="264" y="331" width="12" height="9" rx="2"/>
+          <rect class="winbody" x="325" y="320" width="250" height="150" rx="10"/>
+          <path class="runbar" d="M335 320 H565 Q575 320 575 330 V346 H325 V330 Q325 320 335 320 Z"/><path class="winrule" d="M325 346 H575"/>
+          <text class="tag" x="339" y="338">CHILD RUN R · PARENT P</text>
+          <text class="lbl" x="339" y="370">Role: runbooks</text>
+          <text class="tooltxt" x="339" y="388">tool: runbook_search only</text>
+          <text class="small" x="339" y="406">no approvals · nothing mid-run</text>
+          <text class="small" x="339" y="428">allowance</text>
+          <text class="small" x="561" y="428" text-anchor="end">1,800 reserved</text>
+          <rect class="gauge" x="339" y="436" width="222" height="12" rx="6"/>
+          <rect class="allowfill" x="339" y="436" width="79.9" height="12" rx="6"/>
+          <rect class="childframe" x="325" y="320" width="250" height="150" rx="10"/>
+          <path class="lockshackle" d="M551 331 V328 A4 4 0 0 1 559 328 V331"/><rect class="lockbody" x="549" y="331" width="12" height="9" rx="2"/>
+          <rect class="frame" x="610" y="320" width="250" height="62" rx="10"/>
+          <text class="errlbl" x="626" y="346">delegation_budget</text>
+          <text class="small" x="626" y="366">a third child is refused</text>
+          <circle class="clock" cx="636" cy="438" r="20"/>
+          <path class="hand" d="M636 438 V424"/><path class="hand" d="M636 438 L646 444"/>
+          <circle class="sig" cx="636" cy="438" r="2.5"/>
+          <text class="lbl" x="666" y="430">Deadline</text>
+          <text class="small" x="666" y="448">cancels unfinished work,</text>
+          <text class="small" x="666" y="466">charging its full share</text>
+          <text class="small" x="450" y="512" text-anchor="middle">The model only proposes; the application decides who starts, with what, for how long and how much.</text>
+        </svg>
+      </div>
+      <figcaption>The same shape, but every arrow passes the application. The model proposes a contract; four checks run before a child starts; the child gets one tool and a reserved share instead of a full window; nothing reaches it until its one answer comes back by task ID, or the deadline cancels it.</figcaption>
+    </figure>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Part</th><th>Coding-agent team (Claude Code, Codex)</th><th>Platform team (today)</th></tr></thead>
+        <tbody>
+          <tr><td>Who starts a child</td><td>The orchestrator's model, whenever it decides to.</td><td>The application, after four checks on the contract the model proposes.</td></tr>
+          <tr><td>What the child is told</td><td>A brief in free text, as long as the orchestrator makes it.</td><td>A contract: a <code>task_id</code>, a <code>role</code> (<code>logs</code> or <code>runbooks</code>) and an <code>objective</code> of at most 500 characters.</td></tr>
+          <tr><td>Its context</td><td>Its own window, as large as the orchestrator's, starting from the brief rather than the orchestrator's history.</td><td>Its own run, starting from the objective, with small limits and a reserved share of one budget.</td></tr>
+          <tr><td>Tools and permissions</td><td>The session's tools, or a set chosen for that kind of subagent, with your permissions.</td><td>One read tool, fixed by its role and within the parent's tools; no approvals.</td></tr>
+          <tr><td>Talking while it runs</td><td>The host app carries messages both ways: the orchestrator can redirect it or stop it.</td><td>Nothing reaches it: it returns one answer, matched by task ID.</td></tr>
+          <tr><td>When it stops</td><td>When it finishes, or when the orchestrator or you stop it.</td><td>When it finishes, or at the deadline, which cancels it and charges its full reservation.</td></tr>
+          <tr><td>How many, how deep</td><td>As many as the host app allows.</td><td>At most 2 agents, depth 1 and 5,000 tokens between them; a third is refused as <code>delegation_budget</code>.</td></tr>
+          <tr><td>Who keeps it in bounds</td><td>You, watching and answering its prompts.</td><td>The application, and the record it keeps: run IDs, <code>parent_id</code> and the budget's ledger.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted read">Neither is wrong. The loose kind is built for a person steering open-ended work, where redirecting a subagent mid-run is cheaper than writing a perfect brief. The strict kind is built for unattended work that has to be repeatable, measured and kept within a tenant's allowance, so every rule a person would apply by watching becomes a check in the application.</p>
+    <aside class="instructor" aria-label="Instructor notes">
+      <p><b>SAY</b> Start from what everyone used this week. In Claude Code or Codex the orchestrator session starts subagents, each with a window as large as its own, starting from the brief rather than the orchestrator's history; that isolation is the point of delegating. The host app carries messages both ways, so the orchestrator can redirect or stop a subagent mid-run, and you watch all of it. Then show the platform team: the same shape, but every arrow passes a check. The model proposes a contract; the application validates it, gives the child one tool, reserves its share and starts it; nothing talks to the child until its one answer comes back by task ID or the deadline cancels it. Neither is wrong: the first is built for a person steering open-ended work, the second for unattended work that has to be repeatable and kept within a tenant's allowance.</p>
+      <p><b>PAUSE</b> Ask which arrow in the first diagram the room would remove first if nobody were watching, and why. Most pick the mid-run message; let someone argue for the free-text brief, then point at the 500-character objective.</p>
+    </aside>
+    <details class="askgroup"><summary><span class="self">Ask yourself</span><span class="room">Ask the room</span> · 3 questions</summary><div class="askbody">
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">Your coding agent can message a subagent while it works. Why does today's supervisor get no such channel?</p>
+      <details><summary>Show the answer</summary><p>Every message sent mid-run is a new instruction that no check has seen. The application validates a contract once, before the child starts; a later message could widen the objective, and nothing would bound or record it. If the work has to change, the supervisor proposes a new contract, and it goes through the same four checks.</p></details></div>
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">A subagent in your coding agent gets a window as large as its orchestrator's. What does a child get here instead, and why?</p>
+      <details><summary>Show the answer</summary><p>Its own run with small limits and a reservation from one shared budget. A platform runs many investigations at once for different tenants, so an allowance has to be set before the work starts: two children that each assumed a full window could together spend more than anyone allowed.</p></details></div>
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">When is the loose kind the better choice?</p>
+      <details><summary>Show the answer</summary><p>When a person is steering open-ended work and can judge each result, as you do when your coding agent builds this platform: redirecting a subagent mid-run is then cheaper than writing a perfect brief. It is the wrong shape for unattended work that has to be repeatable, measured and kept within a tenant's allowance.</p></details></div>
+    </div></details>
   </div>
 </section>
 
