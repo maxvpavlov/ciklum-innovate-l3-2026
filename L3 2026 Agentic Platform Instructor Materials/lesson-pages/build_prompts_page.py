@@ -440,7 +440,8 @@ SESSIONS = {
              "a failed predecessor and a stale reply, and compares the team, sequential and parallel, with one agent "
              "that has both read tools.",
              "insufficient_evidence, child_privilege_escalation, task_id_conflict, blocked, partial, ValueError; 170 "
-             "fixture tokens and 6 model calls against 75 and 3, faster only in parallel."),
+             "fixture tokens and 6 model calls against 75 and 3, faster only in parallel and only while the "
+             "supervisor's own calls cost nothing."),
             ("Verify the checkpoint", "Verify and push", "LESSON = 6 · commit · push",
              "Runs the full suite and the Session 06 demo unchanged on the offline mock, raises the checkpoint to 6 "
              "only if the capability is there, and pushes your work. This is the evidence, not the agent's summary.",
@@ -488,27 +489,30 @@ SESSIONS = {
              "<code>agent_runtime/a2a_client.py</code> exists."),
             ("Build step 1", "The card and the token", "new · agent_runtime/a2a_service.py",
              "Publishes the specialist's Agent Card at its well-known address and guards the task endpoint with the "
-             "bearer token.",
+             "bearer token. A stub executor stands in until the next step.",
              "the card read without a token, naming the <code>runbooks</code> skill, <code>/a2a</code> over JSON-RPC "
              "1.0, streaming and a bearer scheme; 401 without the token; still 29 passed, 2 failed."),
             ("Build step 2", "The task's life", "agent_runtime/a2a_service.py · SpecialistExecutor",
              "Runs the specialist's own agent loop with only <code>runbook_search</code> and reports the task as "
              "events: the task, working, the evidence artifact and one ending.",
-             "four events for INC-001: <code>SUBMITTED</code>, <code>WORKING</code>, the <code>runbook-evidence</code> "
-             "artifact and <code>COMPLETED</code>; a failed run with no artifact; still 29 passed, 2 failed."),
+             "four events for INC-001: <code>SUBMITTED</code>, <code>WORKING</code>, the evidence artifact and "
+             "<code>COMPLETED</code>; a failed run with no artifact, while an <code>insufficient_evidence</code> answer "
+             "still completes the task; still 29 passed, 2 failed."),
             ("Build step 3", "The client adapter", "new · agent_runtime/a2a_client.py · RemoteSpecialist",
              "Checks the tenant before any request, discovers the card and its skill, reads the stream and accepts only "
              "a finished task with its evidence.",
-             "the answer citing <code>rb-pool-v1</code>; <code>specialist_tenant_mismatch</code>, "
-             "<code>unsupported_capability</code> and <code>incomplete_remote_task</code> shown; <b>30 passed, 1 failed</b>."),
+             "the answer citing <code>rb-pool-v1</code>; a wrong tenant refused with a <code>PermissionError</code> "
+             "naming <code>tenant_mismatch</code>, and a missing skill and an incomplete stream refused by names of "
+             "your choosing; <b>30 passed, 1 failed</b>."),
             ("Build step 4", "Cancel, and the full demo", "agent_runtime/a2a_client.py · cancel_slow_task",
              "Cancels a slow remote task by its ID and runs the whole demonstration over real local HTTP through the "
-             "given launcher.",
-             "<code>TASK_STATE_CANCELED</code>, four stream events, 401 without the token; <b>31 passed</b>."),
+             "given launcher, from the Lesson 07 tests; the Verify prompt raises <code>LESSON</code>.",
+             "<code>TASK_STATE_CANCELED</code>, four stream events, 401 without the token; <b>31 passed</b>, "
+             "<code>LESSON</code> still 6."),
             ("Learner exercise", "Break the remote call on purpose", "a throwaway script · the service on its own port",
              "Predicts, then runs: no token, a card without the skill, a slow task cancelled, and a stream that ends "
              "early, telling each kind of failure apart.",
-             "401, unsupported_capability, TASK_STATE_CANCELED and incomplete_remote_task, each explained; the "
+             "401, the missing skill refused, TASK_STATE_CANCELED and the incomplete stream named, each explained; the "
              "service stopped afterwards."),
             ("Verify the checkpoint", "Verify and push", "LESSON = 7 · commit · push",
              "Runs the full suite and the Session 07 demo unchanged on the offline mock, raises the checkpoint to 7 "

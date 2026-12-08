@@ -17,6 +17,9 @@ This lesson's tests fail until you have built the capability; at first its test 
 fail to import, because the modules it needs do not exist yet. Never edit the tests to
 make them pass.
 
+Use this lesson's folder and your own code. The folders of later lessons test what you have
+not built yet: do not read them for hints.
+
 When everything is built, set `LESSON = 3` in `course/__init__.py`. The full
 suite should then report **17 passed**, and `python -m course.lab 3`
 prints the lesson's demo result.

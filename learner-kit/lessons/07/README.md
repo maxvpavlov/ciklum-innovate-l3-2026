@@ -15,6 +15,9 @@ This lesson's tests fail until you have built the capability; at first its test 
 fail to import, because the modules it needs do not exist yet. Never edit the tests to
 make them pass.
 
+Use this lesson's folder and your own code. The folders of later lessons test what you have
+not built yet: do not read them for hints.
+
 When everything is built, set `LESSON = 7` in `course/__init__.py`. The full
 suite should then report **31 passed**, and `python -m course.lab 7`
 prints the lesson's demo result.
@@ -23,7 +26,7 @@ prints the lesson's demo result.
 
 The Verify prompt checks your work against these, as well as the passing count:
 
-- The card is fetched from the well-known endpoint and advertises the expected skill.
+- The card is fetched from the well-known endpoint and advertises the runbooks skill.
 - The real HTTP stream contains task progress, an evidence artifact and completion.
 - Unauthenticated task requests receive HTTP 401.
 - The client rejects an incompatible tenant before making a request.
@@ -46,3 +49,31 @@ how each one is called and what it must return.
 - `agent_runtime.supervisor`: `SharedBudget`, `Supervisor`
 - `agent_runtime.tools`: `ToolExecutor`, `action_key`
 - `course`: `LESSON`
+
+The checks also rely on these, beyond the imported names:
+
+- `app` in `agent_runtime/a2a_service.py`: the demo starts it with the given `course/local_service.py`
+  as a separate uvicorn process on a free loopback port, with `A2A_BASE_URL` set to that address and
+  `MODEL_PROVIDER=mock`. It serves the Agent Card at `/.well-known/agent-card.json` without a
+  credential (the launcher polls it until it answers 200) and the A2A JSON-RPC endpoint at `/a2a`,
+  which answers a request without the bearer credential, even an empty `{}`, with HTTP 401. The card
+  advertises a skill with the ID `runbooks`: no check reads it yet, but from Lesson 08 the platform
+  finds the specialist by that skill;
+- `RemoteSpecialist(url)` with `await investigate(task, context)`: for a context whose tenant is not
+  `astro` it raises `PermissionError` with `tenant_mismatch` in its message before any request;
+  otherwise it returns a dict with the remote `answer` and `events`, the streamed events (at least
+  three); for INC-001 the answer's `cause` is `connection_pool_exhaustion`;
+- `cancel_slow_task(url)`: starts a deliberately slow task, cancels it by its task ID and returns
+  the final state's name, `TASK_STATE_CANCELED`;
+- the demo passes no credential to `RemoteSpecialist` or `cancel_slow_task`, so both use the
+  service's local teaching credential by default.
+
+Your choice, and not checked: the codes for a card without the skill and for a stream that ends
+without completion, the artifact's name and the body of the 401 response. Give each failure a
+name of its own.
+
+Along the way: this lesson's test file imports from the start, but both its checks fail until
+`agent_runtime/a2a_client.py` exists (29 passed, 2 failed). The tenant check passes after build
+step 3 (30 passed) and the demonstration after build step 4 (31 passed). The tests call the
+demonstration directly; `python -m course.lab 7` runs only once the Verify prompt has set
+`LESSON = 7`.

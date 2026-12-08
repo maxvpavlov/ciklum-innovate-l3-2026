@@ -81,7 +81,7 @@ Use SAY for instructor narration, SHOW and REVIEW for the code and evidence part
 
 **SHOW** The current learner implementation and `agent_runtime/a2a_service.py`. Use the following prompt to make the bounded change, then inspect the agent’s result.
 
-> **PROMPT** For Lesson 07, continue in my learner project. Create the independent runbook specialist in agent_runtime/a2a_service.py with the pinned A2A SDK. Advertise the expected skill, interface, protocol and streaming capability through an Agent Card. Enforce the local teaching bearer credential at the endpoint and keep the service read-only and tenant-scoped. Explain what the card advertises, what application code actually enforces, and why this shared credential is temporary. Build to the interfaces the Lesson 07 check pack uses, and do not edit the check pack or the given files. Preserve earlier behaviour, run relevant checks and show the change and observed evidence. Stop at this step.
+> **PROMPT** For Lesson 07, continue in my learner project. Create the independent runbook specialist in agent_runtime/a2a_service.py with the pinned A2A SDK. Advertise the runbooks skill, with the skill ID runbooks, and the interface, protocol and streaming capability through an Agent Card. Enforce the local teaching bearer credential at the endpoint and keep the service read-only and tenant-scoped. The SDK's request handler needs an executor: a stub that does no work is enough here. Do not build the task lifecycle, the slow task or cancellation yet: they are build steps 2 and 4. Explain what the card advertises, what application code actually enforces, and why this shared credential is temporary. Build to the interfaces the Lesson 07 check pack uses, and do not edit the check pack or the given files. Preserve earlier behaviour, run relevant checks and show the change and observed evidence. Stop at this step.
 
 **REVIEW** Compare the coding agent’s change with this reference excerpt. It covers source lines 45 to 59 at lesson-07; common indentation is reduced for display. Ask the agent to explain material differences in behaviour.
 
@@ -113,11 +113,11 @@ async def authenticate(request, call_next):
 
 ### 2 Publish task lifecycle events and artifacts
 
-**SAY** The executor first enqueues a Task, then sends a working status. That ordering is required by the SDK's event flow. It runs the same agent loop with runbook-only capabilities and publishes the result as an artifact before marking completion. Walk through the slow-task branch used by the cancellation test. Ask what the client should report if the stream ends before a completed status or before the evidence artifact arrives. It must not manufacture a successful result from a partial stream. Also point out that failure and completion are distinct terminal states. The tenant is hard-coded to Astro here; in Session 10 it comes from verified token claims, never from the message.
+**SAY** The executor first enqueues a Task, then sends a working status. That ordering is required by the SDK's event flow. It runs the same agent loop with runbook-only capabilities and publishes the result as an artifact before marking completion. Walk through the slow-task branch used by the cancellation test. Ask what the client should report if the stream ends before a completed status or before the evidence artifact arrives. It must not manufacture a successful result from a partial stream. Also point out that failure and completion are distinct terminal states: a run that completes with insufficient_evidence is still a completed task, because the answer says what was found and the state says the work finished. The tenant is hard-coded to Astro here; in Session 10 it comes from verified token claims, never from the message.
 
 **SHOW** The current learner implementation and `agent_runtime/a2a_service.py`. Use the following prompt to make the bounded change, then inspect the agent’s result.
 
-> **PROMPT** For Lesson 07, continue in my learner project. Implement SpecialistExecutor's task lifecycle using the SDK's event flow. Enqueue the initial task before status updates, run the existing agent loop with runbook-only access, publish evidence as an artifact and report the correct terminal state. Add the deterministic slow-task fixture for cancellation. Demonstrate incomplete execution without manufacturing a successful answer. Build to the interfaces the Lesson 07 check pack uses, and do not edit the check pack or the given files. Preserve earlier behaviour, run relevant checks and show the change and observed evidence. Stop at this step.
+> **PROMPT** For Lesson 07, continue in my learner project. Implement SpecialistExecutor's task lifecycle using the SDK's event flow. Enqueue the initial task before status updates, run the existing agent loop with runbook-only access, publish evidence as an artifact and report the correct terminal state: a run that completes is a completed task even when its answer is insufficient_evidence, and a run that fails is a failed task with no artifact. Add the deterministic slow-task fixture for cancellation. Demonstrate incomplete execution without manufacturing a successful answer. Build to the interfaces the Lesson 07 check pack uses, and do not edit the check pack or the given files. Preserve earlier behaviour, run relevant checks and show the change and observed evidence. Stop at this step.
 
 **REVIEW** Compare the coding agent’s change with this reference excerpt. It covers source lines 21 to 36 at lesson-07; common indentation is reduced for display. Ask the agent to explain material differences in behaviour.
 
@@ -150,11 +150,11 @@ async def execute(self, context, event_queue):
 
 ### 3 Normalize the remote result into the platform
 
-**SAY** The client verifies the tenant boundary before making a request, resolves the card and checks the runbooks skill. It then consumes StreamResponse events, collecting the evidence artifact and terminal status. Only a completed task with an artifact becomes a successful platform result. This adapter keeps transport-specific protobuf objects out of the rest of our incident code. Show the normalized answer, source IDs and remote run ID. From Session 08 the platform records this call as a child of the team run; A2A itself provides neither that scheduler nor that trace.
+**SAY** The client verifies the tenant boundary before making a request, resolves the card and checks the runbooks skill. It then consumes StreamResponse events, collecting the evidence artifact and terminal status. Only a completed task with an artifact becomes a successful platform result. This adapter keeps transport-specific protobuf objects out of the rest of our incident code. Show the normalized answer, source IDs and remote run ID. Only one refusal's name is checked, a PermissionError matching tenant_mismatch; the other codes, the artifact's name and the 401 body are each learner's to choose, so compare their names, not the reference's. From Session 08 the platform records this call as a child of the team run; A2A itself provides neither that scheduler nor that trace.
 
 **SHOW** The current learner implementation and `agent_runtime/a2a_client.py`. Use the following prompt to make the bounded change, then inspect the agent’s result.
 
-> **PROMPT** For Lesson 07, continue in my learner project. Implement the platform-facing RemoteSpecialist adapter in agent_runtime/a2a_client.py. Check the allowed tenant, discover the expected capability, consume streamed artifacts and status, and normalize a completed result into the platform contract. Reject an incomplete stream. Show the evidence and remote run identifier, and explain what must be retained for later reconciliation. Build to the interfaces the Lesson 07 check pack uses, and do not edit the check pack or the given files. Preserve earlier behaviour, run relevant checks and show the change and observed evidence. Stop at this step.
+> **PROMPT** For Lesson 07, continue in my learner project. Implement the platform-facing RemoteSpecialist adapter in agent_runtime/a2a_client.py. Check the allowed tenant, discover the runbooks skill on the card, consume streamed artifacts and status, and normalize a completed result into the platform contract. Reject an incomplete stream. Show the evidence and remote run identifier, and explain what must be retained for later reconciliation. Build to the interfaces the Lesson 07 check pack uses, and do not edit the check pack or the given files. Preserve earlier behaviour, run relevant checks and show the change and observed evidence. Stop at this step.
 
 **REVIEW** Compare the coding agent’s change with this reference excerpt. It covers source lines 26 to 46 at lesson-07; common indentation is reduced for display. Ask the agent to explain material differences in behaviour.
 
@@ -196,7 +196,7 @@ async def investigate(self, task, context):
 
 **SHOW** The current learner implementation and `agent_runtime/a2a_client.py`. Use the following prompt to make the bounded change, then inspect the agent’s result.
 
-> **PROMPT** For Lesson 07, continue in my learner project. Make the Session 07 check pack pass with the real local HTTP demonstration, using the given service launcher for cleanup. Show discovery, streamed progress and evidence, rejection of an unauthenticated request, and confirmed cancellation of a slow remote task. Keep third-party services and live model calls out of this local check. Explain why a disconnected client is not proof that remote work has stopped. Build to the interfaces the Lesson 07 check pack uses, and do not edit the check pack or the given files. Preserve earlier behaviour, run relevant checks and show the change and observed evidence. Stop at this step.
+> **PROMPT** For Lesson 07, continue in my learner project. Make the Session 07 check pack pass with the real local HTTP demonstration, using the given service launcher for cleanup. Run it through the Lesson 07 tests, which call the demonstration directly, and leave LESSON in course/__init__.py unchanged: the Verify prompt raises it. Show discovery, streamed progress and evidence, rejection of an unauthenticated request, and confirmed cancellation of a slow remote task. Keep third-party services and live model calls out of this local check. Explain why a disconnected client is not proof that remote work has stopped. Build to the interfaces the Lesson 07 check pack uses, and do not edit the check pack or the given files. Preserve earlier behaviour, run relevant checks and show the change and observed evidence. Stop at this step.
 
 **REVIEW** Compare the coding agent’s change with this reference excerpt. It covers source lines 49 to 59 at lesson-07; common indentation is reduced for display. Ask the agent to explain material differences in behaviour.
 
@@ -253,7 +253,7 @@ async def cancel_slow_task(url):
 
 ## Completion criteria
 
-- The card is fetched from the well-known endpoint and advertises the expected skill.
+- The card is fetched from the well-known endpoint and advertises the runbooks skill.
 - The real HTTP stream contains task progress, an evidence artifact and completion.
 - Unauthenticated task requests receive HTTP 401.
 - The client rejects an incompatible tenant before making a request.
@@ -286,7 +286,7 @@ In the reference, this checkpoint changed the files below. Learners write the im
 
 ### The stream ends with no complete answer
 
-> **PROMPT** I am working on Lesson 07. The symptom is: The stream ends with no complete answer. Diagnostic focus: Inspect terminal status and whether an artifact was received. Recovery guidance: Report incomplete_remote_task and reconcile by task ID. Do not treat a disconnected stream as success. Reproduce the issue, make the smallest necessary correction and rerun affected checks. Report the cause, changed files and observed outcome. Preserve security controls and acceptance criteria.
+> **PROMPT** I am working on Lesson 07. The symptom is: The stream ends with no complete answer. Diagnostic focus: Inspect terminal status and whether an artifact was received. Recovery guidance: Raise a named error instead of returning an answer, and reconcile by task ID. Do not treat a disconnected stream as success. Reproduce the issue, make the smallest necessary correction and rerun affected checks. Report the cause, changed files and observed outcome. Preserve security controls and acceptance criteria.
 
 ### A local port is already occupied
 

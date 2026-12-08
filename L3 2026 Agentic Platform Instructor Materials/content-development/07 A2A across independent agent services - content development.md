@@ -169,7 +169,7 @@ Discovery and authentication
 
 The remote task's lifecycle
 
-**Key concepts:** the service's executor enqueues the task first (SUBMITTED; the SDK rejects a status update before it), sends WORKING, runs its own run_agent loop with a Context fixed in its code (tenant astro, only runbook_search), publishes the evidence as an artifact named runbook-evidence and ends COMPLETED. A run that does not complete ends FAILED with no artifact, and a cancel request ends the task CANCELED. For INC-001 the client sees four events. A task whose text contains SLOW waits two seconds first: the fixture the cancellation check needs.
+**Key concepts:** the service's executor enqueues the task first (SUBMITTED; the SDK rejects a status update before it), sends WORKING, runs its own run_agent loop with a Context fixed in its code (tenant astro, only runbook_search), publishes the evidence as an artifact and ends COMPLETED; a run that completes with an insufficient_evidence answer is still a completed task. A run that does not complete ends FAILED with no artifact, and a cancel request ends the task CANCELED. For INC-001 the client sees four events. A task whose text contains SLOW waits two seconds first: the fixture the cancellation check needs.
 
 **Common misconceptions:** status and evidence arrive together; the caller's message can set the specialist's tenant or tools; a task can end more than once.
 
@@ -179,7 +179,7 @@ The remote task's lifecycle
 
 The client adapter
 
-**Key concepts:** RemoteSpecialist checks the tenant before any request (specialist_tenant_mismatch), reads the card and refuses one without the runbooks skill (unsupported_capability), reads the stream, and returns a result only if the task ended COMPLETED with its evidence artifact; otherwise it raises incomplete_remote_task. It returns a plain dict (the answer, the fixture tokens, the remote run ID and every event), so the SDK's Protocol Buffer types stay inside the adapter. Today the lab calls it directly; from Session 08 the team's runbooks work goes through it.
+**Key concepts:** RemoteSpecialist checks the tenant before any request (a PermissionError naming tenant_mismatch, the only failure name the checks fix), reads the card and refuses one without the runbooks skill, reads the stream, and returns a result only if the task ended COMPLETED with its evidence artifact; otherwise it raises a named error. Learners choose the other codes; the reference's are unsupported_capability and incomplete_remote_task. It returns a plain dict (the answer, the fixture tokens, the remote run ID and every event), so the SDK's Protocol Buffer types stay inside the adapter. Today the lab calls it directly; from Session 08 the team's runbooks work goes through it.
 
 **Common misconceptions:** an artifact alone proves the task completed; a remote failure can be turned into a best-guess answer; the protocol makes a remote agent trustworthy.
 
@@ -222,7 +222,7 @@ For each activity include: Purpose • Instructions • Time • Expected outcom
 
 **4. Case study: a child, a tool or an agent.** Purpose: choose the right integration. Instructions: compare the Session 06 child run, a Session 02 MCP tool and today's A2A agent by who runs the loop, what comes back, the state while it works and how you stop it, and decide which fits runbook search. Time: 5 min. Expected outcome: a tool when your own agent does the reasoning; an agent when the work needs its own loop, model or data access, or another team owns it. Debrief: the remote run's 55 fixture tokens sit outside your Session 06 shared budget.
 
-**5. Hands-on: break the remote call on purpose.** Purpose: tell the failures apart. Instructions: run the specialist on its own loopback port, predict, then try in a throwaway script: no bearer token; a card without the runbooks skill; tenant locomotive; a slow task cancelled by ID; a stream that ends early. Time: 15 min. Expected outcome: 401, unsupported_capability, specialist_tenant_mismatch with no request sent, TASK_STATE_CANCELED, incomplete_remote_task. Debrief: which of these did the service decide, and which your client?
+**5. Hands-on: break the remote call on purpose.** Purpose: tell the failures apart. Instructions: run the specialist on its own loopback port, predict, then try in a throwaway script: no bearer token; a card without the runbooks skill; tenant locomotive; a slow task cancelled by ID; a stream that ends early. Time: 15 min. Expected outcome: 401, the missing skill refused by name, a PermissionError (tenant_mismatch) with no request sent, TASK_STATE_CANCELED, and the incomplete stream named, never a success; learners tell the four failures apart in a table (who decides, the signal, whether a task exists, what to do next). Debrief: which of these did the service decide, and which your client?
 
 **6. Problem-solving: the connection drops mid-task.** Purpose: reason about state you do not hold. Instructions: the client loses its connection while the specialist works; decide what the client knows, what it must keep and what it should do next. Time: 3 min. Expected outcome: the task may still be WORKING; keep the task ID, ask for its state, cancel it if it is no longer wanted, and never report success from a partial stream.
 
@@ -396,9 +396,9 @@ Provide examples that can stand on their own in e-learning. Include enough conte
 
 **Your input:**
 
-**Example 1: a card without the skill.** A service at the expected address publishes a card whose only skill is logs. The adapter reads the card, finds no runbooks skill and raises unsupported_capability before sending any task: nothing is asked of a service that never said it could do the work.
+**Example 1: a card without the skill.** A service at the expected address publishes a card whose only skill is logs. The adapter reads the card, finds no runbooks skill and refuses it by name (the reference raises unsupported_capability) before sending any task: nothing is asked of a service that never said it could do the work.
 
-**Example 2: a request without the token.** A request to /a2a with no Authorization header, or the wrong token, gets HTTP 401 {"error": "unauthorized"} from the service's middleware, while the card at /.well-known/agent-card.json stays readable: discovery is public, the task endpoint is not.
+**Example 2: a request without the token.** A request to /a2a with no Authorization header, or the wrong token, gets HTTP 401 from the service's middleware (the reference's body is {"error": "unauthorized"}), while the card at /.well-known/agent-card.json stays readable: discovery is public, the task endpoint is not.
 
 **Example 3: a client that walks away.** The client sends a slow task and disconnects. Asked by its task ID a moment later, the specialist reports the task still WORKING: it runs to its end unless someone sends a cancel request with that ID, which ends it CANCELED within milliseconds.
 
@@ -414,7 +414,7 @@ Provide 3–5 questions testing the most important concepts. Include question, o
 
 **Q2. The card names a bearer security scheme. What does that do?** A) it blocks unauthenticated requests  B) it documents the scheme; the service's own code must enforce it  C) it issues tokens. Correct: B.
 
-**Q3. The stream delivered an artifact but ended without COMPLETED. What should the client report?** A) success, the artifact is there  B) incomplete_remote_task  C) keep retrying until it completes. Correct: B. An artifact alone could be partial.
+**Q3. The stream delivered an artifact but ended without COMPLETED. What should the client report?** A) success, the artifact is there  B) a named failure, such as incomplete_remote_task  C) keep retrying until it completes. Correct: B. An artifact alone could be partial.
 
 **Q4. A request for tenant locomotive reaches the adapter. When is it refused?** A) after the service answers  B) before any request is sent  C) never. Correct: B.
 
@@ -436,7 +436,7 @@ Create a task that can be completed without attending the live session. Include 
 
 **Estimated time:** 2.5 hours.
 
-**Success criteria:** the card is fetched from the well-known endpoint and advertises the expected skill; the real HTTP stream contains task progress, an evidence artifact and completion; unauthenticated task requests receive HTTP 401; the client rejects an incompatible tenant before making a request; the slow remote task reaches TASK_STATE_CANCELED.
+**Success criteria:** the card is fetched from the well-known endpoint and advertises the runbooks skill; the real HTTP stream contains task progress, an evidence artifact and completion; unauthenticated task requests receive HTTP 401; the client rejects an incompatible tenant before making a request; the slow remote task reaches TASK_STATE_CANCELED.
 
 **Resources:** the Session 07 page, learner-kit/lessons/07 in the course repository, LEARNER_PROMPTS.md (Lesson 07), and the 7.7 reading.
 
@@ -518,13 +518,13 @@ List terminology that must be used consistently.
 
 • Event and stream: with streaming, one HTTP response carries the task, its status updates and its artifact updates as they happen.
 
-• Artifact: a named output of a task; here runbook-evidence, a JSON text part with the answer, the fixture tokens and the remote run ID.
+• Artifact: a named output of a task; here one evidence artifact (runbook-evidence in the reference), a JSON text part with the answer, the fixture tokens and the remote run ID.
 
 • Bearer credential: the token expected in the Authorization header on /a2a; today the shared demo token (demo-specialist-token, or A2A_TOKEN), replaced in Session 10.
 
 • RemoteSpecialist and cancel_slow_task: the platform's adapter in agent_runtime/a2a_client.py; SpecialistExecutor and app: the service in agent_runtime/a2a_service.py.
 
-• Error codes: specialist_tenant_mismatch, unsupported_capability, incomplete_remote_task; HTTP 401 {"error": "unauthorized"} from the service.
+• Error codes: the checks fix only a PermissionError naming tenant_mismatch and HTTP 401; learners choose the rest. The reference uses unsupported_capability and incomplete_remote_task, and the 401 body {"error": "unauthorized"}.
 
 • local_service: the given launcher that starts a service on a free loopback port, waits for it and stops it.
 
