@@ -1,0 +1,1365 @@
+<title>Session 07: A2A across independent agent services</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: one long scroll on drafting-paper ground; chapters that alternate prose and evidence,
+   full-width "switch to terminal" bands, and a Read/Present toggle that hides reading prose. */
+:root {
+  --paper: #f2f4f6;        /* cool drafting paper */
+  --sheet: #fbfcfd;        /* raised surfaces */
+  --ink: #15202e;          /* navy ink */
+  --muted: #586678;
+  --rule: #cfd6df;
+  --signal: #d9481f;       /* incident signal: today's box, guards, terminal cues */
+  --signal-soft: #fbe4dc;
+  --model: #3f5bd0;        /* the model's turn in transcripts */
+  --tool: #1d7a62;         /* tool observations */
+  --term-bg: #10161f;
+  --term-fg: #dfe6ee;
+  --display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0f151d; --sheet: #161e29; --ink: #e5ebf2; --muted: #9aa8b8; --rule: #2a3542;
+    --signal: #ff7a4d; --signal-soft: #3a1d14; --model: #8ea2ff; --tool: #57c9a6;
+    --term-bg: #0a0e14; --term-fg: #dfe6ee; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0f151d; --sheet: #161e29; --ink: #e5ebf2; --muted: #9aa8b8; --rule: #2a3542;
+  --signal: #ff7a4d; --signal-soft: #3a1d14; --model: #8ea2ff; --tool: #57c9a6;
+  --term-bg: #0a0e14; --term-fg: #dfe6ee; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  background: var(--paper); color: var(--ink); font: 17px/1.6 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
+
+main { max-width: 1040px; margin: 0 auto; }
+section.ch { padding-block: 72px 24px; border-top: 1px solid var(--rule); scroll-margin-top: 8px; }
+section.ch:first-of-type { border-top: 0; }
+.eyebrow { font: 600 12.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--signal);
+  display: flex; gap: 14px; flex-wrap: wrap; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; }
+h2 { font-size: clamp(30px, 4.4vw, 46px); font-variation-settings: "wdth" 82; font-weight: 750;
+  line-height: 1.05; letter-spacing: -.01em; margin-top: 14px; }
+h3 { font-size: 21px; font-weight: 650; font-variation-settings: "wdth" 92; }
+p { margin: 0; }
+.lede { font-size: 20px; line-height: 1.55; max-width: 62ch; color: var(--ink); margin-top: 18px; }
+.prose { max-width: 66ch; display: grid; gap: 14px; margin-top: 18px; }
+.muted { color: var(--muted); }
+code, .mono { font-family: var(--mono); font-size: .9em; }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; margin-top: 34px; }
+.stack > * { min-width: 0; }
+.two { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.two > * { min-width: 0; }
+
+/* Read / Present toggle: always visible; Present hides reading prose and keeps headings, diagrams and key points */
+.view { position: fixed; z-index: 10; top: calc(14px + env(safe-area-inset-top, 0px)); right: max(14px, env(safe-area-inset-right, 0px));
+  display: flex; padding: 3px; gap: 2px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 999px;
+  box-shadow: 0 2px 10px rgba(15, 21, 29, .12); }
+.view button { font: 600 12.5px var(--mono); letter-spacing: .04em; color: var(--muted); background: transparent; border: 0;
+  border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.view button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+/* Theme toggle, top left: one icon button. The page follows the system theme until the viewer toggles it;
+   the choice (light or dark) is then remembered for all the course pages. */
+.theme { position: fixed; z-index: 10; top: calc(14px + env(safe-area-inset-top, 0px)); left: max(14px, env(safe-area-inset-left, 0px));
+  display: grid; place-items: center; width: 38px; height: 38px; padding: 0; color: var(--muted); background: var(--sheet);
+  border: 1px solid var(--rule); border-radius: 999px; box-shadow: 0 2px 10px rgba(15, 21, 29, .12); cursor: pointer; }
+.theme:hover { color: var(--ink); }
+.theme svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.present .lede, .present .prose, .present figcaption, .present .say, .present .cards > div > p,
+.present .turn .note, .present .terminal .goal, .present .read { display: none; }
+/* A card row whose cards hold only a title and a paragraph would show just titles in Present mode: hide it there.
+   Cards with a visible answer line (.ans) keep it, and a row marked .keep stays because its titles are the content. */
+.present .cards:not(.keep):not(:has(> div > :not(.q, p))) { display: none; }
+
+/* Say-this lines */
+.say { border-left: 3px solid var(--ink); padding: 4px 0 4px 18px; font-size: 19px; font-style: italic; max-width: 60ch; }
+.ask { display: grid; gap: 6px; padding: 18px 20px; background: var(--sheet); border: 1px solid var(--rule);
+  border-radius: 10px; max-width: 68ch; }
+.ask .q { font: 650 19px/1.35 var(--display); font-variation-settings: "wdth" 92; }
+.ask .label { font: 600 11.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+/* Learners reading the page see "Ask yourself"; when presenting to a room (Present, Instructor) it reads "Ask the room". */
+.ask .label .room { display: none; }
+.present .ask .label .room, .instructor-view .ask .label .room { display: inline; }
+.present .ask .label .self, .instructor-view .ask .label .self { display: none; }
+.ask details summary { cursor: pointer; color: var(--muted); font-size: 15px; }
+.ask details p { margin-top: 6px; }
+/* "Ask yourself" questions fold into one collapsed group per row (see group_asks.py) */
+.askgroup { max-width: 68ch; background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; }
+.askgroup > summary { cursor: pointer; padding: 12px 20px; font: 600 11.5px var(--mono); letter-spacing: .08em;
+  text-transform: uppercase; color: var(--muted); }
+.askgroup > summary .room { display: none; }
+.present .askgroup > summary .room, .instructor-view .askgroup > summary .room { display: inline; }
+.present .askgroup > summary .self, .instructor-view .askgroup > summary .self { display: none; }
+.askgroup > .askbody { display: grid; gap: 18px; padding: 2px 20px 18px; }
+.askgroup .ask { padding: 0; background: none; border: 0; border-radius: 0; }
+.askgroup .ask > .label { display: none; }
+/* Read your code: questions a learner answers from their own project after each build step */
+.ask.readcode { border-left: 4px solid var(--signal); }
+.readcode ol { margin: 4px 0 0; padding-left: 22px; display: grid; gap: 4px; }
+.readcode .showme { font: 13.5px/1.55 var(--mono); white-space: pre-wrap; background: var(--sheet); border: 1px dashed var(--rule);
+  border-radius: 8px; padding: 10px 12px; margin: 4px 0 0; color: var(--ink); }
+.readcode .hint { color: var(--muted); font-size: 14.5px; }
+.readcode .copy { color: var(--ink); border-color: var(--muted); justify-self: start; }
+.readcode .copy:hover { color: var(--signal); border-color: var(--signal); }
+.ask ol.steps { margin: 4px 0 0; padding-left: 22px; display: grid; gap: 4px; }
+.route { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 6px; font: 600 13.5px var(--mono); }
+.route a { text-decoration: none; color: var(--ink); background: var(--sheet); border: 1px solid var(--rule); border-radius: 999px; padding: 6px 12px; }
+.route a:hover { border-color: var(--signal); color: var(--signal); }
+.route .arr { color: var(--muted); }
+pre.layout { margin: 0; font: 13.5px/1.55 var(--mono); background: #18212d; border: 1px solid #263140; border-radius: 8px; padding: 12px 16px; overflow-x: auto; color: var(--term-fg); }
+pre.layout .dim { color: #8193a8; }
+pre.layout .mark { background: rgba(255, 155, 116, .16); display: inline-block; width: 100%; }
+.links { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.links a { display: grid; gap: 4px; padding: 14px 16px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; text-decoration: none; min-width: 0; }
+.links a:hover { border-color: var(--signal); }
+.links .q { font: 700 16px var(--display); font-variation-settings: "wdth" 90; color: var(--ink); }
+.links .mono { font-size: 13px; color: var(--signal); overflow-wrap: anywhere; }
+.links .muted { font-size: 13.5px; }
+
+/* Hero */
+.hero { padding-block: 64px 56px; display: grid; gap: 22px; }
+.hero .course { font: 600 13px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.hero .course { display: flex; align-items: center; flex-wrap: wrap; gap: 0 .5em; }
+.hero .course .brand { height: 18px; width: auto; display: block; }
+.hero .course .brand .word { fill: var(--ink); }
+.hero h1 { font-size: clamp(44px, 8.2vw, 104px); line-height: .92; font-weight: 800;
+  font-variation-settings: "wdth" 68; letter-spacing: -.015em; }
+.hero h1 .sub { display: block; font-weight: 500; font-variation-settings: "wdth" 100; font-size: .34em;
+  letter-spacing: 0; line-height: 1.2; margin-top: 18px; color: var(--muted); }
+.facts { display: flex; flex-wrap: wrap; gap: 10px 26px; font: 500 14px var(--mono); color: var(--muted); }
+.facts b { color: var(--ink); font-weight: 600; }
+
+/* Incident ticket */
+.ticket { background: var(--sheet); border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; max-width: 760px; }
+.ticket header { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 20px;
+  border-bottom: 1px solid var(--rule); font: 600 14px var(--mono); }
+.sev { color: var(--signal); }
+.ticket dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 22px; margin: 0; padding: 18px 20px; }
+.ticket dt { font: 500 13px var(--mono); color: var(--muted); }
+.ticket dd { margin: 0; }
+.criteria { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); counter-reset: c; }
+.criteria div { padding-top: 14px; border-top: 2px solid var(--ink); }
+.criteria b { display: block; font: 650 18px var(--display); font-variation-settings: "wdth" 92; margin-bottom: 4px; }
+
+/* Diagrams */
+figure { margin: 0; }
+.diagram { background: var(--sheet); border: 1px solid var(--rule); border-radius: 12px; padding: 18px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 620px; height: auto; }
+figcaption { font-size: 14.5px; color: var(--muted); margin: 10px auto 0; max-width: 70ch; text-align: center; }
+svg text { font-family: var(--mono); fill: var(--ink); }
+svg .lbl { font-family: var(--body); font-size: 15px; font-weight: 600; }
+svg .small { font-size: 12px; fill: var(--muted); }
+svg .box { fill: var(--paper); stroke: var(--rule); stroke-width: 1.5; }
+svg .today { fill: var(--signal-soft); stroke: var(--signal); stroke-width: 2.5; }
+svg .ink { stroke: var(--ink); fill: none; stroke-width: 1.8; }
+svg .arrowhead { fill: var(--ink); }
+svg .sig { fill: var(--signal); }
+svg .fail { fill: var(--signal-soft); stroke: var(--signal); stroke-width: 2; }
+svg .failhead { fill: var(--signal); font-size: 11px; font-weight: 700; letter-spacing: .08em; }
+svg .failcode { fill: var(--signal); font-size: 14px; font-weight: 600; }
+svg .err { stroke: var(--signal); fill: none; stroke-width: 2; }
+svg .errlbl { fill: var(--signal); font-size: 12px; font-weight: 600; }
+svg .think { fill: var(--sheet); stroke: var(--model); stroke-width: 2.5; }
+svg .act { fill: var(--sheet); stroke: var(--tool); stroke-width: 2.5; }
+svg .done { fill: var(--sheet); stroke: var(--tool); stroke-width: 2; }
+svg .donetxt { fill: var(--tool); font-size: 15px; font-weight: 600; }
+svg .frame { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 5; }
+
+/* Session 06, two kinds of team: windows, the host app's channel and the application's gate */
+svg .winbody { fill: var(--sheet); }
+svg .winbar { fill: var(--paper); }
+svg .runbar { fill: var(--paper); }
+svg .winrule { stroke: var(--rule); stroke-width: 1.2; fill: none; }
+svg .winframe { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+svg .winframe.stopped { stroke-dasharray: 7 5; stroke: var(--muted); }
+svg .windot { fill: var(--rule); }
+svg .wintitle { font-size: 12px; font-weight: 600; fill: var(--muted); }
+svg .runframe { fill: none; stroke: var(--model); stroke-width: 2; }
+svg .childframe { fill: none; stroke: var(--tool); stroke-width: 2.5; }
+svg .gauge { fill: var(--paper); stroke: var(--rule); stroke-width: 1; }
+svg .gaugefill { fill: var(--model); opacity: .55; }
+svg .allowfill { fill: var(--signal); opacity: .8; }
+svg .tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; fill: var(--muted); }
+svg .chantag { fill: var(--model); }
+svg .apptag { fill: var(--signal); }
+svg .modeltxt { font-size: 12px; font-weight: 600; fill: var(--model); }
+svg .tooltxt { font-size: 12px; font-weight: 600; fill: var(--tool); }
+svg .inktxt { font-size: 12px; font-weight: 600; fill: var(--ink); }
+svg .modelpath { stroke: var(--model); fill: none; stroke-width: 1.8; }
+svg .modelhead { fill: var(--model); }
+svg .errhead { fill: var(--signal); }
+svg .person { fill: none; stroke: var(--ink); stroke-width: 1.8; }
+svg .bus { fill: var(--paper); stroke: var(--model); stroke-width: 1.5; }
+svg .chan { fill: none; stroke: var(--model); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 1 9;
+  animation: chanflow 1.4s linear infinite; }
+svg .chan.rev { animation-direction: reverse; }
+@keyframes chanflow { to { stroke-dashoffset: -20; } }
+@media (prefers-reduced-motion: reduce) { svg .chan { animation: none; } }
+svg .env { fill: var(--sheet); stroke: var(--model); stroke-width: 1.6; }
+svg .envflap { fill: none; stroke: var(--model); stroke-width: 1.6; }
+svg .envstop { fill: var(--sheet); stroke: var(--signal); stroke-width: 1.6; }
+svg .envstopflap { fill: none; stroke: var(--signal); stroke-width: 1.6; }
+svg .bolt { fill: var(--model); }
+svg .stopsig { fill: var(--signal); }
+svg .ticket { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.6; }
+svg .tear { stroke: var(--rule); stroke-width: 1.5; stroke-dasharray: 3 4; fill: none; }
+svg .gate { fill: var(--signal-soft); stroke: var(--signal); stroke-width: 2.5; }
+svg .station { fill: var(--sheet); stroke: var(--signal); stroke-width: 2; }
+svg .stationnum { font-size: 12px; font-weight: 700; fill: var(--signal); }
+svg .chev { fill: none; stroke: var(--signal); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+svg .applink { fill: none; stroke: var(--signal); stroke-width: 1.8; stroke-dasharray: 4 4; }
+svg .resv { fill: var(--signal-soft); stroke: var(--signal); stroke-width: 1.5; }
+svg .freebud { fill: var(--paper); stroke: var(--rule); stroke-width: 1.5; }
+svg .segtxt { font-size: 11px; font-weight: 600; fill: var(--signal); }
+svg .segtxt.free { fill: var(--muted); }
+svg .lockbody { fill: var(--tool); }
+svg .lockshackle { fill: none; stroke: var(--tool); stroke-width: 1.8; }
+svg .clock { fill: var(--sheet); stroke: var(--signal); stroke-width: 2.2; }
+svg .hand { stroke: var(--signal); stroke-width: 2; stroke-linecap: round; fill: none; }
+
+/* Comparison */
+.compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+.compare > div { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 20px; display: grid; gap: 10px; align-content: start; }
+.compare ol { margin: 0; padding-left: 20px; font-family: var(--mono); font-size: 14.5px; display: grid; gap: 4px; }
+
+/* Transcript */
+.transcript { display: grid; gap: 0; max-width: 900px; }
+.turn { display: grid; grid-template-columns: 92px 1fr; gap: 16px; padding: 14px 0; border-bottom: 1px dashed var(--rule); }
+.turn:last-child { border-bottom: 0; }
+.who { font: 600 12.5px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .06em; padding-top: 3px; }
+.who.rt { color: var(--ink); }
+.who.m { color: var(--model); } .who.t { color: var(--tool); } .who.u { color: var(--muted); } .who.r { color: var(--signal); }
+.turn pre { margin: 0; font: 14px/1.5 var(--mono); white-space: pre-wrap; word-break: break-word; min-width: 0; }
+.turn .note { font-size: 14.5px; color: var(--muted); margin-top: 6px; }
+.turn p + pre { margin-top: 8px; }
+.tally { display: flex; flex-wrap: wrap; gap: 10px 28px; font: 500 14px var(--mono); color: var(--muted); margin-top: 14px; }
+.tally b { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* Tables */
+.tablewrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 10px; background: var(--sheet); }
+table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 15.5px; }
+th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+.own-app { color: var(--tool); font-weight: 600; }
+.own-model { color: var(--model); font-weight: 600; }
+
+/* Course-opening cards */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.cards > div { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 18px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.cards .q { font: 700 19px/1.25 var(--display); font-variation-settings: "wdth" 88; }
+.cards .ans { font: 500 12.5px var(--mono); color: var(--signal); letter-spacing: .02em; }
+tr.now td { background: var(--signal-soft); }
+.cards.six { grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); }
+.cards.pairs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); }
+
+/* Guards */
+.guards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.guard { background: var(--sheet); border: 1px solid var(--rule); border-top: 3px solid var(--signal); border-radius: 8px;
+  padding: 16px 18px; display: grid; gap: 8px; align-content: start; }
+.guard .code { font: 600 15px var(--mono); color: var(--signal); }
+.guard .lim { font: 500 13px var(--mono); color: var(--muted); }
+
+/* Terminal bands */
+.terminal { margin-block: 30px 6px; background: var(--term-bg); color: var(--term-fg); border-radius: 14px; overflow: hidden; }
+.terminal .bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+  padding: 14px 20px; border-bottom: 1px solid #263140; }
+.terminal .switch { font: 700 13px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: #ff9b74;
+  display: flex; align-items: center; gap: 10px; }
+.terminal .switch::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #ff9b74;
+  box-shadow: 0 0 0 4px rgba(255, 155, 116, .18); }
+.terminal .file { font: 500 13px var(--mono); color: #9fb0c3; }
+.terminal .body { padding: 18px 20px 20px; display: grid; gap: 14px; }
+.terminal .goal { font-size: 16px; color: #c4cfdb; max-width: 70ch; }
+.prompt { position: relative; font: 14.5px/1.6 var(--mono); background: #18212d; border: 1px solid #263140; border-radius: 8px;
+  padding: 14px 16px 14px 16px; white-space: pre-wrap; word-break: break-word; }
+.prompt .pfx { color: #ff9b74; user-select: none; }
+/* Prompts start collapsed; the copy button works either way */
+details.fold > summary { cursor: pointer; list-style: none; font: 600 13px var(--mono); color: #ff9b74;
+  display: inline-flex; align-items: center; gap: 8px; padding: 4px 0; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::before { content: "▸"; transition: transform .15s; }
+details.fold[open] > summary::before { transform: rotate(90deg); }
+details.fold > summary .hide, details.fold[open] > summary .show { display: none; }
+details.fold[open] > summary .hide { display: inline; }
+details.fold[open] > .prompt { margin-top: 8px; }
+.expect { font: 500 13.5px/1.6 var(--mono); color: #9fb0c3; background: #18212d; border: 1px solid #263140;
+  border-radius: 8px; padding: 10px 16px; margin-top: 8px; white-space: pre-wrap; word-break: break-word; }
+.expect .pfx { color: #ff9b74; user-select: none; }
+.expect b { color: #8fe0c3; font-weight: 600; }
+.copy { font: 600 12.5px var(--mono); color: var(--term-fg); background: transparent; border: 1px solid #3a4a5e;
+  border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+.copy:hover { border-color: #ff9b74; color: #ff9b74; }
+.terminal .check { font: 500 13.5px var(--mono); color: #9fb0c3; }
+.terminal .check b { color: #8fe0c3; font-weight: 600; }
+
+/* Code excerpt */
+.excerpt { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; overflow-x: auto; }
+.excerpt .src { font: 500 12.5px var(--mono); color: var(--muted); padding: 10px 16px; border-bottom: 1px solid var(--rule); }
+.excerpt pre { margin: 0; padding: 14px 16px; font: 14px/1.55 var(--mono); }
+.excerpt .hl { background: var(--signal-soft); display: inline-block; width: 100%; }
+.excerpt .n { color: var(--signal); font-weight: 700; display: inline-block; width: 2.4ch; }
+.excerpt .muted { color: var(--muted); }
+dl.fields { display: grid; grid-template-columns: max-content 1fr; max-width: 72ch; gap: 6px 14px; margin: 0; align-content: start; font-size: 15.5px; }
+dl.fields dt { font-weight: 600; }
+dl.fields dd { margin: 0; }
+dl.fields dd.note { grid-column: 1 / -1; color: var(--muted); font-style: italic; margin-top: 4px; }
+ul.key { margin: 0; padding-left: 22px; display: grid; gap: 6px; max-width: 72ch; }
+
+/* Exercise grid */
+.predict { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.predict div { border: 1px solid var(--rule); border-radius: 10px; padding: 16px; background: var(--sheet); display: grid; gap: 6px; }
+.predict .set { font: 500 14px var(--mono); }
+.predict .out { font: 600 15px var(--mono); color: var(--signal); }
+
+.result { font: 14px/1.5 var(--mono); background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 16px 18px; overflow-x: auto; margin: 0; }
+.big { font: 800 clamp(56px, 9vw, 96px)/1 var(--display); font-variation-settings: "wdth" 70; color: var(--signal); }
+footer { padding-block: 40px 80px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 14px; display: grid; gap: 8px; }
+@media (max-width: 560px) {
+  .turn { grid-template-columns: 1fr; gap: 4px; }
+  .ticket dl { grid-template-columns: 1fr; gap: 2px 0; }
+  .ticket dd { margin-bottom: 8px; }
+  body { font-size: 16px; }
+}
+/* Session 02 additions */
+.guard.ok { border-top-color: var(--tool); }
+.guard.ok .code { color: var(--tool); }
+#review { display: grid; gap: 14px; }
+.shot { display: block; width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 10px; background: var(--sheet); }
+.terminal .rlabel { font-size: 16px; color: #c4cfdb; max-width: 70ch; }
+
+/* Instructor view: shown only when the page is opened with ?instructor. The parameter is not a secret (the
+   repository is public); it only keeps the facilitator's notes out of the learners' Read and Present views. */
+.instructor { display: none; }
+.instructor-view .instructor { display: grid; gap: 10px; max-width: 76ch; padding: 12px 16px 14px 18px;
+  border-left: 3px solid var(--model); border-radius: 0 10px 10px 0; background: var(--sheet);
+  font-size: 15.5px; line-height: 1.55; }
+.instructor-view .instructor::before { content: "Instructor"; font: 600 11px var(--mono); letter-spacing: .1em;
+  text-transform: uppercase; color: var(--model); }
+.instructor b { font-weight: 650; }
+.instructor .tablewrap { margin: 2px 0; }
+.instructor-view .hero .instructor { margin-top: 24px; }
+</style>
+
+<div class="view" role="group" aria-label="View">
+  <button type="button" data-view="read" aria-pressed="true">Read</button>
+  <button type="button" data-view="present" aria-pressed="false">Present</button>
+</div>
+
+<main>
+
+<header class="hero" id="start">
+  <p class="course"><svg class="brand" viewBox="0 0 201 63" role="img" aria-label="Ciklum"><g clip-path="url(#clip0_66_2876)"><path d="M32.5376 62.9997C14.8709 62.9997 0.5 48.8685 0.5 31.4992C0.5 14.1298 14.8709 -0.000291626 32.5376 -0.000291626C40.6964 -0.012511 48.5501 3.04901 54.4842 8.5533C55.387 9.37423 55.4412 10.7595 54.6062 11.647C53.7713 12.5346 52.3623 12.5879 51.4595 11.767C51.4505 11.7592 51.4426 11.7515 51.4336 11.7437C46.3243 7.00477 39.562 4.36982 32.5376 4.37982C17.3283 4.37982 4.95396 16.5459 4.95396 31.4992C4.95396 46.4524 17.3283 58.6196 32.5376 58.6196C39.8569 58.6396 46.8802 55.7791 52.0426 50.677C52.9261 49.8349 54.3362 49.8561 55.1938 50.7236C56.0321 51.5734 56.0321 52.9242 55.1938 53.774C49.1975 59.7005 41.0399 63.023 32.5376 62.9997Z" fill="url(#paint0_linear_66_2876)"></path><path d="M32.5376 54.4153C19.6864 54.4153 9.23053 44.1354 9.23053 31.4994C9.19776 21.4884 15.8053 12.6249 25.5244 9.64001C26.6848 9.23677 27.9582 9.83441 28.3683 10.9742C28.7785 12.115 28.1706 13.3669 27.0113 13.7702C26.9628 13.7868 26.9142 13.8024 26.8645 13.8157C19.0017 16.2307 13.6585 23.4013 13.6856 31.4994C13.6856 41.7193 22.1427 50.0352 32.5376 50.0352C34.3126 50.0352 36.0797 49.7908 37.7858 49.3065C38.9677 48.9688 40.2037 49.6375 40.5472 50.7995C40.8907 51.9614 40.2105 53.1767 39.0287 53.5144C36.9192 54.1131 34.734 54.4164 32.5376 54.4153Z" fill="url(#paint1_linear_66_2876)"></path><path d="M32.5376 45.8306C24.4883 45.8306 17.9622 39.4154 17.9622 31.5006C17.9622 27.5559 19.6152 23.7868 22.5325 21.0796C23.4263 20.2487 24.8363 20.2887 25.6815 21.1674C26.5266 22.0461 26.486 23.4324 25.5922 24.2622C23.5585 26.1362 22.4082 28.7578 22.4207 31.4983C22.4229 36.9937 26.956 41.446 32.5455 41.4438C35.2549 41.4427 37.8513 40.373 39.7518 38.4756C40.6037 37.6025 42.0138 37.5736 42.9019 38.4112C43.79 39.2488 43.8193 40.6351 42.9674 41.5083C42.9539 41.5227 42.9403 41.536 42.9256 41.5494C40.1936 44.2965 36.4458 45.8406 32.5376 45.8295V45.8306Z" fill="url(#paint2_linear_66_2876)"></path><path d="M89.1148 35.9531C88.7058 35.9531 88.4832 36.1753 88.2979 36.3553C86.4416 38.1804 84.7705 38.7992 82.2452 38.7992C77.8647 38.7992 74.5621 35.3311 74.5621 30.801C74.5621 26.2709 77.9042 22.8028 82.2452 22.8028C84.5479 22.8028 86.1817 23.606 88.0742 25.0656C88.3002 25.2878 88.7058 25.4678 88.8911 25.4678C89.5227 25.4678 90.1543 24.8468 90.1543 24.2258C90.1543 24.0037 89.9283 23.606 89.7453 23.2038C88.0742 21.7908 85.9953 20.37 82.2452 20.37C76.4162 20.37 72.0357 24.8601 72.0357 30.8121V31.0343C72.0357 36.9851 76.4162 41.4763 82.2452 41.4763C85.3648 41.4763 87.6686 40.6732 89.9283 38.4104C90.1543 38.1882 90.3374 37.7894 90.3374 37.6072C90.3396 36.5741 89.708 35.9531 89.1148 35.9531Z" class="word"></path><path d="M99.9164 20.4031C99.2848 20.4031 98.6544 21.0241 98.6544 21.6439V39.4176C98.6544 40.0386 99.2848 40.6585 99.9164 40.6585C100.548 40.6585 101.178 40.0386 101.178 39.4176V21.6073C101.181 21.0241 100.55 20.4031 99.9164 20.4031Z" class="word"></path><path d="M119.485 29.6021L126.581 22.6293C126.989 22.2282 126.989 22.0094 126.989 21.8261C126.989 21.2062 126.358 20.5853 125.727 20.5853C125.318 20.5853 125.096 20.8074 124.91 20.9874L113.433 32.4859V21.8628C113.433 21.2429 112.802 20.6219 112.171 20.6219C111.541 20.6219 110.909 21.0241 110.909 21.8628V39.6765C110.909 40.2974 111.539 40.9173 112.171 40.9173C112.803 40.9173 113.433 40.2974 113.433 39.6765V35.5885L117.815 31.2806L125.314 40.2974C125.54 40.6984 125.945 40.6984 126.353 40.6984C126.985 40.6984 127.616 40.0786 127.616 39.4576C127.616 39.0566 127.39 38.8367 127.207 38.6545L119.485 29.6021Z" class="word"></path><path d="M148.594 38.399H138.199V21.6073C138.199 20.9874 137.567 20.3664 136.937 20.3664C136.306 20.3664 135.674 20.9874 135.674 21.6073V39.421C135.674 40.0419 136.305 40.6618 136.937 40.6618H148.595C149.225 40.6618 149.857 40.0419 149.857 39.421C149.857 38.8367 149.224 38.399 148.594 38.399Z" class="word"></path><path d="M171.279 20.4031C170.648 20.4031 170.016 21.0241 170.016 21.6439V32.267C170.016 36.355 167.937 38.6178 163.964 38.6178C160.214 38.6178 157.913 36.1739 157.913 32.0838V21.6417C157.913 21.0218 157.281 20.4009 156.651 20.4009C156.02 20.4009 155.393 21.0241 155.393 21.6439V32.267C155.393 37.5992 158.735 41.0639 163.933 41.0639C169.13 41.0639 172.472 37.5958 172.472 32.0471V21.605C172.541 21.0241 171.91 20.4031 171.279 20.4031Z" class="word"></path><path d="M200.5 21.6439V39.4565C200.482 40.0675 199.859 40.6684 199.238 40.6684C198.616 40.6684 197.976 40.0486 197.976 39.4276V25.2942L191.923 34.0911C191.882 34.1644 191.834 34.2333 191.78 34.2977C191.763 34.3188 191.743 34.3388 191.724 34.3577C191.505 34.5832 191.202 34.7109 190.885 34.712H190.801L190.716 34.702C190.345 34.6454 190.023 34.4199 189.845 34.0944L183.794 25.2975V39.421C183.794 40.0419 183.162 40.6618 182.532 40.6618C181.901 40.6618 181.267 40.0419 181.267 39.421V21.6473C181.267 21.0263 181.899 20.4064 182.53 20.4064H182.716C183.347 20.4064 183.533 20.8074 183.755 21.0263L190.885 31.2528L198.013 21.0263C198.239 20.8041 198.421 20.4064 199.053 20.4064H199.232C199.868 20.4031 200.5 21.023 200.5 21.6439Z" class="word"></path></g><defs><linearGradient id="paint0_linear_66_2876" x1="27.5006" y1="45.0805" x2="36.3635" y2="-14.7968" gradientUnits="userSpaceOnUse"><stop stop-color="#8CFFC6"></stop><stop offset="0.6" stop-color="#1324BF"></stop></linearGradient><linearGradient id="paint1_linear_66_2876" x1="24.9335" y1="10.6742" x2="24.9335" y2="41.7171" gradientUnits="userSpaceOnUse"><stop offset="0.47" stop-color="#1324BF"></stop><stop offset="1" stop-color="#8CFFC6"></stop></linearGradient><linearGradient id="paint2_linear_66_2876" x1="24.6601" y1="23.579" x2="31.0212" y2="38.0706" gradientUnits="userSpaceOnUse"><stop stop-color="#1324BF"></stop><stop offset="1" stop-color="#8CFFC6"></stop></linearGradient><clipPath id="clip0_66_2876"><rect width="200" height="63" fill="white" transform="translate(0.5)"></rect></clipPath></defs></svg><span aria-hidden="true">·</span><span>Innovate</span><span aria-hidden="true">·</span><span>2026</span><span aria-hidden="true">·</span><span>Session 07 of 12</span></p>
+  <h1>A2A across independent agent services<span class="sub">An agent your platform does not run: found by its card, called over HTTP, streamed from and cancelled by ID</span></h1>
+  <p class="lede">Every agent so far ran inside your platform's process. Today you build one that does not: a runbook specialist in a service of its own, on its own port. Your platform reads its Agent Card to learn what it offers, sends it a task over HTTP with a bearer token, follows the task as a stream of events, takes its evidence as an artifact and can cancel it by ID. The protocol is A2A. It makes the specialist reachable, not trustworthy, so your client still checks the tenant, the advertised skill and how the task ended before it believes the result.</p>
+  <div class="facts"><span><b>90 min</b> · guided build</span><span>from <b>lesson-06</b> to <b>lesson-07</b></span><span>check pack: <b>31 passed</b></span><span>offline · a real local HTTP service</span></div>
+  <aside class="instructor" aria-label="Instructor notes">
+    <div class="tablewrap"><table>
+      <thead><tr><th>Minutes</th><th>Activity</th><th>Format</th></tr></thead>
+      <tbody>
+        <tr><td>00 to 10</td><td>Reconnect: the Session 06 runbooks child, and what changes when it leaves the process</td><td>Discussion</td></tr>
+        <tr><td>10 to 30</td><td>Concept script and architecture questions; a child, a tool or an agent</td><td>Discussion</td></tr>
+        <tr><td>30 to 45</td><td>Prompts and code review for steps 1 and 2</td><td>Agent build</td></tr>
+        <tr><td>45 to 60</td><td>Prompts and code review for steps 3 and 4</td><td>Agent build</td></tr>
+        <tr><td>60 to 75</td><td>Learner exercise and fault injection</td><td>Practice</td></tr>
+        <tr><td>75 to 85</td><td>Acceptance checks and result interpretation</td><td>Verification</td></tr>
+        <tr><td>85 to 90</td><td>Questions and checkpoint handoff</td><td>Discussion</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>Outcome</b> An independently hosted runbook specialist is discovered and invoked through the official A2A SDK, with streamed artifacts, authentication and remote cancellation. Starting checkpoint lesson-06, ending checkpoint lesson-07.</p>
+    <p><b>Readiness</b> Bring your Session 06 checkpoint. Read the current A2A specification and SDK documentation. Pin compatible SDK and protocol versions and prepare the service and client environment. Rehearse with a learner project built from the course kit, so you see what learners see. The starter project already pins A2A SDK 1.1.2, so nothing needs installing.</p>
+    <p><b>Watch for</b> Unlike Lesson 06, the Lesson 07 test file imports from the start, so after the check pack the full suite runs and reports <b>29 passed, 2 failed</b>; build step 3 makes the tenant check pass (30) and build step 4 the demonstration (31). Coding agents often write A2A code from older examples, with names such as <code>A2AStarletteApplication</code>, <code>A2AClient</code> or <code>TextPart</code> that the pinned SDK 1.1.2 does not have: its types are Protocol Buffer messages in <code>a2a.types.a2a_pb2</code>, and the first recovery prompt is for this. A bearer check that guards every path also guards the card, and the lab's launcher polls the card to see that the service is up, so the lab fails with <code>local_service_start_timeout</code>: only <code>/a2a</code> needs the token. For a manual run on a fixed port the advertised URL comes from <code>A2A_BASE_URL</code>; if the port changes and that does not, the card points to the wrong place.</p>
+    <p><b>Not yet dry-run</b> No learner dry run has been made for Lesson 07. The expected results on this page come from running the lesson-07 checkpoint and its check pack, not from a learner's project.</p>
+    <p><b>Offline fallback</b> Everything runs offline: the specialist uses the mock model (the launcher sets <code>MODEL_PROVIDER=mock</code>), and the only network is loopback HTTP between two local processes.</p>
+  </aside>
+</header>
+
+<section class="ch" id="recall">
+  <p class="eyebrow"><span>Recall</span></p>
+  <h2>Every agent so far ran in your process. What changes when one runs in another?</h2>
+  <div class="stack">
+    <p class="lede" style="margin-top:0">In Session 06 the runbooks child was a run in your own process. It shared your memory, your tool executor, your budget's lock and your deadline, and cancelling it was one asyncio call. Today the runbook specialist runs as a separate service. None of that crosses the boundary by itself: the specialist keeps its own tasks, runs its own loop and chooses its own tools, and your platform sees only what the protocol carries. It is design B from Session 05 in miniature: the remote side owns its tasks.</p>
+    <aside class="instructor" aria-label="Instructor notes">
+      <p><b>SAY</b> So far, the platform owns the workers it launches. Today we connect a specialist that runs behind a separate service boundary. The runbook specialist advertises what it can do, accepts an A2A task and streams status and evidence back to our client adapter. The local demo uses a real HTTP server and the official SDK. We will also reject an unauthenticated request and cancel a deliberately slow remote task. Keep the distinction clear: internal scheduling, MCP tool integration and A2A service interoperability solve different parts of the platform problem.</p>
+      <p><b>SHOW</b> The coding agent's baseline report, the current learner project, the synthetic incident records and the lesson outcome. Ask participants to explain what already works before authorizing the next bounded change.</p>
+    </aside>
+    <details class="askgroup"><summary><span class="self">Ask yourself</span><span class="room">Ask the room</span> · 3 questions</summary><div class="askbody">
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">Your Session 06 runbooks child shared your process. Which of these still hold when it runs as a separate service: your memory, your budget's lock, your deadline's cancellation?</p>
+      <details><summary>Show the answer</summary><p>None of them, by themselves. Its memory is its own, your lock cannot see its spending, and cancelling your own coroutine stops only your side. What crosses the boundary is what the protocol carries: a card, a task with an ID and a state, events, artifacts, and a cancel request by ID.</p></details></div>
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">In Session 02 you reached tools over MCP. Why not make the specialist one more MCP tool?</p>
+      <details><summary>Show the answer</summary><p>A tool is one call your agent makes inside its own loop. The specialist is an agent with its own loop, model and tools, and its work takes time and has a state you may want to follow or stop. A2A models exactly that: a task with a lifecycle, artifacts and cancellation.</p></details></div>
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">Session 05 made runs survive a crash. If the specialist's process restarts while it works on your task, what happens to that task?</p>
+      <details><summary>Show the answer</summary><p>It is lost: today the specialist keeps its tasks in memory. Your client sees a stream that ends without COMPLETED and must report <code>incomplete_remote_task</code>, not success. Durable remote task storage is the service's job, not your platform's.</p></details></div>
+    </div></details>
+  </div>
+</section>
+
+<section class="ch" id="terms">
+  <p class="eyebrow"><span>Words first</span></p>
+  <h2>Agent Card, task, event, artifact, cancel</h2>
+  <div class="stack">
+    <p class="lede" style="margin-top:0">A remote agent publishes an <b>Agent Card</b> at a fixed address, <code>/.well-known/agent-card.json</code>: what it is, where to reach it, which protocol version, which skills and which way to authenticate. A caller sends it a <b>task</b> as a message; the task gets an ID and a <b>state</b>, and with streaming the caller receives each change as an <b>event</b>. The work's result comes back as a named <b>artifact</b>. A task the caller no longer wants is <b>cancelled by its ID</b>, with a request of its own.</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 900 440" role="img" aria-label="Two processes and the HTTP between them. Left, your platform&#x27;s process holds RemoteSpecialist in agent_runtime/a2a_client.py, called by the lab today. Before it believes a result it checks three things: the tenant must be astro, before any request; the card must offer the runbooks skill, before the task; and the task must end COMPLETED with an artifact, else incomplete_remote_task. It keeps the answer, tokens, the remote run ID and every event as a plain dict. Right, the specialist&#x27;s own process: an open card route, a bearer check on /a2a that answers 401 without the right token, the SDK&#x27;s A2A handler speaking JSON-RPC 1.0 with tasks in memory, and SpecialistExecutor running its own run_agent loop with only runbook_search and the tenant astro fixed in code. Between them: GET /.well-known/agent-card.json returns the Agent Card without a token; POST /a2a with a task and the bearer token returns a stream of four events, SUBMITTED, WORKING, the artifact and COMPLETED; POST /a2a with CancelTask and the task ID returns TASK_STATE_CANCELED.">
+          <rect class="winbody" x="20" y="20" width="290" height="400" rx="10"/>
+          <path class="winbar" d="M30 20 H300 Q310 20 310 30 V46 H20 V30 Q20 20 30 20 Z"/>
+          <path class="winrule" d="M20 46 H310"/>
+          <circle class="windot" cx="34" cy="33" r="4"/>
+          <circle class="windot" cx="47" cy="33" r="4"/>
+          <circle class="windot" cx="60" cy="33" r="4"/>
+          <text class="wintitle" x="74" y="37">your platform's process</text>
+          <rect class="winframe" x="20" y="20" width="290" height="400" rx="10"/>
+          <rect class="today" x="36" y="60" width="258" height="344" rx="8"/>
+          <text class="lbl" x="52" y="86">RemoteSpecialist</text>
+          <text class="small" x="52" y="106">agent_runtime/a2a_client.py</text>
+          <text class="small" x="52" y="124">called by the lab today</text>
+          <text class="tag apptag" x="52" y="160">BEFORE IT BELIEVES A RESULT</text>
+          <text class="inktxt" x="52" y="184">① tenant must be astro</text>
+          <text class="small" x="52" y="202">   checked before any request</text>
+          <text class="inktxt" x="52" y="226">② card must offer runbooks</text>
+          <text class="small" x="52" y="244">   checked before the task</text>
+          <text class="inktxt" x="52" y="268">③ COMPLETED and an artifact</text>
+          <text class="small" x="52" y="286">   else incomplete_remote_task</text>
+          <text class="tag" x="52" y="322">WHAT IT KEEPS</text>
+          <text class="small" x="52" y="344">answer, tokens, remote run ID</text>
+          <text class="small" x="52" y="362">every event, the task ID too</text>
+          <text class="small" x="52" y="384">a plain dict: no SDK types</text>
+          <rect class="winbody" x="590" y="20" width="290" height="400" rx="10"/>
+          <path class="winbar" d="M600 20 H870 Q880 20 880 30 V46 H590 V30 Q590 20 600 20 Z"/>
+          <path class="winrule" d="M590 46 H880"/>
+          <circle class="windot" cx="604" cy="33" r="4"/>
+          <circle class="windot" cx="617" cy="33" r="4"/>
+          <circle class="windot" cx="630" cy="33" r="4"/>
+          <text class="wintitle" x="644" y="37">the specialist's own process</text>
+          <rect class="winframe" x="590" y="20" width="290" height="400" rx="10"/>
+          <rect class="box" x="606" y="60" width="258" height="58" rx="8"/>
+          <text class="lbl" x="622" y="82">Card route</text>
+          <text class="small" x="622" y="102">open: no token needed</text>
+          <rect class="gate" x="606" y="134" width="258" height="52" rx="8"/>
+          <text class="lbl" x="622" y="156">Bearer check on /a2a</text>
+          <text class="small" x="622" y="176">no token, or a wrong one: 401</text>
+          <rect class="box" x="606" y="200" width="258" height="62" rx="8"/>
+          <text class="lbl" x="622" y="222">A2A handler · SDK 1.1.2</text>
+          <text class="small" x="622" y="242">JSON-RPC 1.0 · tasks in memory</text>
+          <rect class="act" x="606" y="276" width="258" height="128" rx="8"/>
+          <text class="lbl" x="622" y="298">SpecialistExecutor</text>
+          <text class="small" x="622" y="318">its own run_agent loop</text>
+          <text class="tooltxt" x="622" y="338">tool: runbook_search only</text>
+          <text class="small" x="622" y="358">tenant: astro, fixed in code</text>
+          <text class="small" x="622" y="378">result → runbook-evidence</text>
+          <path class="ink" d="M735 186 V196"/><path class="arrowhead" d="M735 200 l-5 -8 h10z"/>
+          <path class="ink" d="M735 262 V272"/><path class="arrowhead" d="M735 276 l-5 -8 h10z"/>
+          <text class="tag chantag" x="450" y="40" text-anchor="middle">HTTP · TWO PROCESSES · ONE PROTOCOL</text>
+          <text class="small" x="450" y="76" text-anchor="middle">GET /.well-known/agent-card.json</text>
+          <path class="ink" d="M296 84 H600"/><path class="arrowhead" d="M604 84 l-8 -5 v10z"/>
+          <path class="ink" d="M604 104 H300"/><path class="arrowhead" d="M296 104 l8 -5 v10z"/>
+          <text class="small" x="450" y="122" text-anchor="middle">the Agent Card, read without a token</text>
+          <text class="small" x="450" y="164" text-anchor="middle">POST /a2a · a task · Bearer token</text>
+          <path class="ink" d="M296 172 H600"/><path class="arrowhead" d="M604 172 l-8 -5 v10z"/>
+          <path class="bus" d="M322 214 H582" style="fill:none;stroke-width:22;stroke-opacity:.18;stroke-linecap:round"/>
+          <path class="chan rev" d="M310 214 H600"/>
+          <path class="modelpath" d="M604 214 H300"/><path class="modelhead" d="M296 214 l8 -5 v10z"/>
+          <rect class="env" x="349" y="206" width="22" height="16" rx="2"/><path class="envflap" d="M349 206 L360 215 L371 206"/>
+          <rect class="env" x="409" y="206" width="22" height="16" rx="2"/><path class="envflap" d="M409 206 L420 215 L431 206"/>
+          <rect class="env" x="469" y="206" width="22" height="16" rx="2"/><path class="envflap" d="M469 206 L480 215 L491 206"/>
+          <rect class="env" x="529" y="206" width="22" height="16" rx="2"/><path class="envflap" d="M529 206 L540 215 L551 206"/>
+          <text class="segtxt free" x="360" y="240" text-anchor="middle">SUBMITTED</text>
+          <text class="segtxt free" x="420" y="254" text-anchor="middle">WORKING</text>
+          <text class="segtxt free" x="480" y="240" text-anchor="middle">artifact</text>
+          <text class="segtxt free" x="540" y="254" text-anchor="middle">COMPLETED</text>
+          <text class="modeltxt" x="450" y="274" text-anchor="middle">streamed back, one event at a time</text>
+          <text class="small" x="450" y="312" text-anchor="middle">POST /a2a · CancelTask(task ID)</text>
+          <path class="err" d="M296 320 H600"/><path class="errhead" d="M604 320 l-8 -5 v10z"/>
+          <path class="err" d="M604 340 H300"/><path class="errhead" d="M296 340 l8 -5 v10z"/>
+          <text class="errlbl" x="450" y="358" text-anchor="middle">TASK_STATE_CANCELED</text>
+        </svg>
+      </div>
+      <figcaption>Two programs on one machine today, two machines or two companies later: nothing in the protocol depends on which. From Session 08 the platform's team sends its runbooks work through this same adapter; today the lab calls it directly.</figcaption>
+    </figure>
+    <dl class="fields">
+      <dt>Agent Card</dt><dd>A JSON description the service publishes about itself at <code>/.well-known/agent-card.json</code>. It describes; it grants nothing and enforces nothing.</dd>
+      <dt>skill</dt><dd>A named capability on the card. The specialist offers one, <code>runbooks</code>; your client refuses a card without it.</dd>
+      <dt>task</dt><dd>One unit of remote work, with an ID, a context ID and a state: <code>TASK_STATE_SUBMITTED</code>, <code>WORKING</code>, then one ending, <code>COMPLETED</code>, <code>FAILED</code> or <code>CANCELED</code>.</dd>
+      <dt>event, stream</dt><dd>With streaming, one HTTP response carries every change to the task as it happens: the task itself, status updates and artifact updates.</dd>
+      <dt>artifact</dt><dd>A named output of the task. Here <code>runbook-evidence</code>: a JSON text part with the answer, the fixture tokens and the remote run ID.</dd>
+      <dt>JSON-RPC binding</dt><dd>How the requests travel: JSON-RPC calls to one endpoint, <code>/a2a</code>, in A2A protocol version 1.0, through the pinned A2A SDK 1.1.2.</dd>
+      <dt>bearer credential</dt><dd>The token the service expects in the <code>Authorization</code> header on <code>/a2a</code>. Today one shared demo token, which identifies nobody; Session 10 replaces it with a delegated, audience-bound token.</dd>
+    </dl>
+    <aside class="instructor" aria-label="Instructor notes">
+      <p><b>SAY</b> Draw the platform client, Agent Card endpoint and A2A task endpoint. The card advertises interfaces, protocol version, capabilities and a runbook skill. A task has a lifecycle and may produce artifacts as it progresses. The application must still validate the discovered capability, authenticate requests, respect tenant boundaries and decide how remote failure affects the parent. The reference pins a2a-sdk 1.1.2 and uses its A2A 1.0 JSON-RPC binding. Its public types are Protocol Buffer messages, so request and response construction differs from older 0.3 examples. The specialist is deliberately bound to Astro and read-only runbook tools. Its remote task store is in memory; durable production task storage is a separate service responsibility. Nothing pins the card yet, and one shared token identifies no caller; Sessions 08 and 10 close those gaps.</p>
+      <p><b>PAUSE</b> Invite one learner to trace the control flow and another to identify a failure boundary. Resolve different interpretations before opening the implementation.</p>
+    </aside>
+  </div>
+</section>
+
+<section class="ch" id="choice">
+  <p class="eyebrow"><span>Design choice</span></p>
+  <h2>A child, a tool or an agent: three ways to reach a capability</h2>
+  <div class="stack">
+    <p class="lede" style="margin-top:0">Your platform can now reach work in three ways. They are not interchangeable: internal scheduling, MCP tool integration and A2A service interoperability solve different parts of the platform problem. Choose by who runs the loop and who owns the state while the work is in progress.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Part</th><th>A child run (Session 06)</th><th>An MCP tool (Session 02)</th><th>An A2A agent (today)</th></tr></thead>
+        <tbody>
+          <tr><td>Where it runs</td><td>in your process</td><td>a server process your platform starts or connects to</td><td>a separate service, deployed and run by its owner</td></tr>
+          <tr><td>Who runs the loop</td><td>your <code>run_agent</code>, with a narrowed <code>Context</code></td><td>nobody on the other side: your agent calls one tool</td><td>the specialist: its own loop, model and tools</td></tr>
+          <tr><td>What you send</td><td>a validated contract: task ID, role, objective</td><td>a tool name and arguments, checked against a schema</td><td>a message, as a task</td></tr>
+          <tr><td>What comes back</td><td>the child's run, by task ID</td><td>one tool result</td><td>a stream of task states and named artifacts</td></tr>
+          <tr><td>While it works</td><td>in your memory</td><td>nothing to follow: one request, one result</td><td>a task with an ID and a state you can ask about</td></tr>
+          <tr><td>Stopping it</td><td>your deadline cancels it</td><td>the call ends or times out</td><td>a cancel request with its task ID; a dropped connection stops nothing</td></tr>
+          <tr><td>What keeps it in bounds</td><td>your <code>Context</code> and shared budget</td><td>your tool executor; the server serves one tenant</td><td>your client's checks, and the service's own authentication</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <details class="askgroup"><summary><span class="self">Ask yourself</span><span class="room">Ask the room</span> · 2 questions</summary><div class="askbody">
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">When would you expose the runbook search as an MCP tool instead of an A2A agent?</p>
+      <details><summary>Show the answer</summary><p>When your own agent should do the reasoning and the other side only fetches data. A tool is simpler and cheaper. An agent earns A2A when the work needs its own loop, model or data access you do not want in your process, or when another team owns and runs it.</p></details></div>
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">The remote run reports 55 fixture tokens in its artifact. Did your Session 06 shared budget pay for them?</p>
+      <details><summary>Show the answer</summary><p>No. The tokens come back inside the artifact after the work is done, and nothing on your side reserved or capped them. A remote agent spends on its own account; your platform learns the number only if the specialist reports it.</p></details></div>
+    </div></details>
+  </div>
+</section>
+
+<section class="ch" id="card">
+  <p class="eyebrow"><span>Discovery</span></p>
+  <h2>The card describes; the middleware enforces</h2>
+  <div class="stack">
+    <p class="lede" style="margin-top:0">The specialist's card names one skill, <code>runbooks</code>, one interface, <code>/a2a</code> over JSON-RPC in protocol version 1.0, streaming, and a bearer security scheme. Anyone can read it: discovery has to work before a caller knows which credential to use. The <code>/a2a</code> endpoint is different: a middleware compares the <code>Authorization</code> header with the expected token in constant time and answers 401 to anything else. Advertising a scheme protects nothing; the comparison does.</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 900 340" role="img" aria-label="The Agent Card at /.well-known/agent-card.json and what acts on each field. name, Runbook specialist: for people, nothing enforces it. skills, runbooks: your client checks it before any task, and a card without it is refused as unsupported_capability. interface, /a2a over JSONRPC 1.0: the SDK&#x27;s client uses it to pick the URL and binding. capabilities, streaming true: the client may ask for a stream of task events. security, bearer: documents the scheme only; the service&#x27;s middleware enforces it and answers 401 without the token. version 1.0.0: nothing checks it today; Session 08 pins the whole card by its hash.">
+          <path class="ticket" d="M30 20 H360 Q370 20 370 30 V150 A10 10 0 0 0 370 170 V300 Q370 310 360 310 H30 Q20 310 20 300 V170 A10 10 0 0 0 20 150 V30 Q20 20 30 20 Z"/>
+          <text class="tag" x="38" y="46">AGENT CARD</text>
+          <text class="small" x="352" y="46" text-anchor="end">what the service says</text>
+          <text class="small" x="38" y="80">name</text>
+          <text class="inktxt" x="150" y="80">Runbook specialist</text>
+          <path class="ink" d="M372 76 H404"/>
+          <circle class="sig" cx="404" cy="76" r="3"/>
+          <text class="small" x="416" y="80">For people. Nothing enforces it.</text>
+          <text class="small" x="38" y="120">skills</text>
+          <text class="inktxt" x="150" y="120">runbooks</text>
+          <path class="ink" d="M372 116 H404"/>
+          <circle class="sig" cx="404" cy="116" r="3"/>
+          <text class="errlbl" x="416" y="112">Your client checks it before any task:</text>
+          <text class="small" x="416" y="128">no runbooks skill → unsupported_capability</text>
+          <text class="small" x="38" y="160">interface</text>
+          <text class="inktxt" x="150" y="160">…/a2a · JSONRPC · 1.0</text>
+          <path class="ink" d="M372 156 H404"/>
+          <circle class="sig" cx="404" cy="156" r="3"/>
+          <text class="inktxt" x="416" y="152">The SDK's client uses it to pick</text>
+          <text class="small" x="416" y="168">the URL and the protocol binding</text>
+          <text class="small" x="38" y="200">capabilities</text>
+          <text class="inktxt" x="150" y="200">streaming: true</text>
+          <path class="ink" d="M372 196 H404"/>
+          <circle class="sig" cx="404" cy="196" r="3"/>
+          <text class="inktxt" x="416" y="192">The client may ask for a stream of</text>
+          <text class="small" x="416" y="208">task events instead of one reply</text>
+          <text class="small" x="38" y="240">security</text>
+          <text class="inktxt" x="150" y="240">bearer</text>
+          <path class="ink" d="M372 236 H404"/>
+          <circle class="sig" cx="404" cy="236" r="3"/>
+          <text class="inktxt" x="416" y="232">Documents the scheme, nothing more.</text>
+          <text class="errlbl" x="416" y="248">The service's middleware enforces it: 401</text>
+          <text class="small" x="38" y="280">version</text>
+          <text class="inktxt" x="150" y="280">1.0.0</text>
+          <path class="ink" d="M372 276 H404"/>
+          <circle class="sig" cx="404" cy="276" r="3"/>
+          <text class="small" x="416" y="272">Nothing checks it today; Session 08</text>
+          <text class="small" x="416" y="288">pins the whole card by its hash</text>
+          <text class="small" x="416" y="326">Orange: what your code enforces. The card itself enforces nothing.</text>
+        </svg>
+      </div>
+      <figcaption>The card is a contract to check, not a permission. Your client acts on the skill; the service's middleware acts on the token; nothing yet notices if the card changes, which Session 08 fixes by pinning its hash.</figcaption>
+    </figure>
+    <div class="two">
+      <div class="excerpt">
+        <div class="src">the card and the check that enforces it · agent_runtime/a2a_service.py · lines 45–59 at lesson-07</div>
+<pre>card = p.AgentCard(name="Runbook specialist", description="Read-only Astro runbook evidence",
+    version="1.0.0", default_input_modes=["text/plain"], default_output_modes=["application/json"],
+    supported_interfaces=[p.AgentInterface(url=base_url+"/a2a", protocol_binding="JSONRPC", protocol_version="1.0")],
+    capabilities=p.AgentCapabilities(streaming=True),
+<span class="hl">    skills=[p.AgentSkill(id="runbooks", name="Runbook investigation", description="Find cited runbook guidance", tags=["incident"])],</span>
+<span class="hl">    security_schemes={"bearer": p.SecurityScheme(http_auth_security_scheme=p.HTTPAuthSecurityScheme(scheme="bearer"))})</span>
+handler = DefaultRequestHandler(SpecialistExecutor(), InMemoryTaskStore(), card)
+app = FastAPI(title="Course A2A specialist")
+
+@app.middleware("http")
+async def authenticate(request, call_next):
+<span class="hl">    if request.url.path == "/a2a" and not hmac.compare_digest(</span>
+<span class="hl">        request.headers.get("authorization", ""), "Bearer "+token):</span>
+<span class="hl">        return JSONResponse({"error": "unauthorized"}, status_code=401)</span>
+    return await call_next(request)</pre>
+      </div>
+      <figure>
+<pre class="result">{
+  "name": "Runbook specialist",
+  "description": "Read-only Astro runbook evidence",
+  "supportedInterfaces": [
+    {
+      "url": "http://127.0.0.1:&lt;port&gt;/a2a",
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "version": "1.0.0",
+  "capabilities": {
+    "streaming": true
+  },
+  "securitySchemes": {
+    "bearer": {
+      "httpAuthSecurityScheme": {
+        "scheme": "bearer"
+      }
+    }
+  },
+  "defaultInputModes": [
+    "text/plain"
+  ],
+  "defaultOutputModes": [
+    "application/json"
+  ],
+  "skills": [
+    {
+      "id": "runbooks",
+      "name": "Runbook investigation",
+      "description": "Find cited runbook guidance",
+      "tags": [
+        "incident"
+      ]
+    }
+  ]
+}</pre>
+        <figcaption>The card as the lab's client reads it, with no token: <code>GET /.well-known/agent-card.json</code> on the running specialist.</figcaption>
+      </figure>
+    </div>
+    <aside class="instructor" aria-label="Instructor notes">
+      <p><b>SAY</b> Read the card as a contract rather than a marketing description. It identifies the supported interface, JSON-RPC binding, protocol version, streaming capability and runbooks skill. The advertised bearer scheme documents the authentication mechanism, while the middleware below it actually enforces it with a constant-time comparison. Show the well-known card endpoint and explain why clients should inspect capabilities before assuming that any remote agent can perform any task. The demo token is a plainly labelled local teaching credential shared by every caller, unsuitable for a public deployment; Session 10 replaces it with a short-lived token issued for this specialist's audience. Ask learners what should happen if the card changes between two calls.</p>
+      <p><b>Explain the choice</b> Discovery gives clients a typed description of a service. It does not grant authority or provide the platform's scheduler. The pinned SDK avoids mixing incompatible request shapes across A2A versions.</p>
+      <p><b>PAUSE</b> Have learners identify the boundary in their agent's change and explain the expected failure behaviour. Compare it with the reference excerpt before accepting the change.</p>
+    </aside>
+    <details class="askgroup"><summary><span class="self">Ask yourself</span><span class="room">Ask the room</span> · 3 questions</summary><div class="askbody">
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">Does advertising a security scheme protect the endpoint?</p>
+      <details><summary>Show the answer</summary><p>No. The server must enforce authentication and authorization. The card describes the contract; middleware and service policy implement it.</p></details></div>
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">Why can anyone read the card without the token?</p>
+      <details><summary>Show the answer</summary><p>A caller has to learn how to authenticate before it can, so the card is public by design. It holds no secret; it does reveal what the service offers, which is why a public deployment decides what its card says.</p></details></div>
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">What should happen if the card changes between two calls?</p>
+      <details><summary>Show the answer</summary><p>Today nothing notices: your client reads the card fresh on every call. From Session 08 the registry pins the card by its hash and refuses a changed card until someone reviews it.</p></details></div>
+    </div></details>
+  </div>
+</section>
+
+<section class="ch" id="lifecycle">
+  <p class="eyebrow"><span>Lifecycle</span></p>
+  <h2>A task has a life: submitted, working, an artifact, then one ending</h2>
+  <div class="stack">
+    <p class="lede" style="margin-top:0">The specialist's executor runs the same <code>run_agent</code> loop you built in Session 01, with a <code>Context</code> fixed in its own code: tenant <code>astro</code> and only <code>runbook_search</code>. Around it, it tells the caller what is happening, in an order the SDK enforces: the task first, then <code>WORKING</code>, then the evidence as an artifact, then <code>COMPLETED</code>. A run that does not complete ends <code>FAILED</code> with no artifact, and a cancel request ends it <code>CANCELED</code>.</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 900 330" role="img" aria-label="The remote task&#x27;s lifecycle in the specialist. A Task event is enqueued first, in state SUBMITTED; the SDK rejects a status update before it. start_work() moves it to WORKING. When the run completes, an artifact named runbook-evidence carries the answer, tokens and run ID, and complete() ends it as COMPLETED. If the run does not complete, failed() ends it as FAILED with no artifact. If CancelTask arrives with the task ID, cancel() ends it as CANCELED. Each task has exactly one ending. For INC-001 the client saw four events: task SUBMITTED, status WORKING, artifact runbook-evidence, status COMPLETED.">
+          <text class="tag" x="20" y="44">ENQUEUED FIRST</text>
+          <rect class="box" x="20" y="60" width="130" height="50" rx="25"/>
+          <text class="lbl" x="85" y="90" text-anchor="middle">SUBMITTED</text>
+          <path class="ink" d="M150 85 H242"/><path class="arrowhead" d="M246 85 l-8 -5 v10z"/>
+          <text class="segtxt free" x="198" y="76" text-anchor="middle">start_work()</text>
+          <rect class="think" x="250" y="60" width="130" height="50" rx="25"/>
+          <text class="lbl" x="315" y="90" text-anchor="middle">WORKING</text>
+          <path class="ink" d="M380 85 H462"/><path class="arrowhead" d="M466 85 l-8 -5 v10z"/>
+          <text class="segtxt free" x="423" y="76" text-anchor="middle">run done</text>
+          <path class="ticket" d="M470 50 H620 L640 70 V120 H470 Z"/>
+          <path class="tear" d="M620 50 V70 H640"/>
+          <text class="tooltxt" x="484" y="80">artifact</text>
+          <text class="small" x="484" y="98">runbook-evidence</text>
+          <text class="segtxt free" x="484" y="114">answer, tokens, run ID</text>
+          <path class="ink" d="M640 85 H708"/><path class="arrowhead" d="M712 85 l-8 -5 v10z"/>
+          <text class="segtxt free" x="676" y="76" text-anchor="middle">complete()</text>
+          <text class="tag" x="716" y="44">ONE ENDING EACH</text>
+          <rect class="done" x="716" y="60" width="164" height="50" rx="25"/>
+          <text class="donetxt" x="798" y="90" text-anchor="middle">COMPLETED</text>
+          <rect class="fail" x="716" y="150" width="164" height="50" rx="25"/>
+          <text class="failcode" x="798" y="172" text-anchor="middle">FAILED</text>
+          <text class="small" x="798" y="190" text-anchor="middle">no artifact</text>
+          <rect class="frame" x="716" y="240" width="164" height="50" rx="25"/>
+          <text class="lbl" x="798" y="270" text-anchor="middle">CANCELED</text>
+          <path class="err" d="M335 110 V175 H708"/><path class="errhead" d="M712 175 l-8 -5 v10z"/>
+          <text class="errlbl" x="352" y="166">the run did not complete: failed()</text>
+          <path class="ink" d="M295 110 V265 H708"/><path class="arrowhead" d="M712 265 l-8 -5 v10z"/>
+          <text class="small" x="312" y="256">CancelTask(task ID) arrives: cancel()</text>
+          <text class="small" x="20" y="140">a Task event before any status:</text>
+          <text class="small" x="20" y="158">the SDK rejects it otherwise</text>
+          <text class="small" x="20" y="318">Seen for INC-001: task SUBMITTED · status WORKING · artifact runbook-evidence · status COMPLETED: four events.</text>
+        </svg>
+      </div>
+      <figcaption>Status and artifacts arrive at different moments, so the caller reads them as separate events. A task whose text contains SLOW waits two seconds first: the fixture the cancellation check needs.</figcaption>
+    </figure>
+      <div class="excerpt">
+        <div class="src">the executor: task first, then status, artifact and one ending · agent_runtime/a2a_service.py · lines 21–39 at lesson-07</div>
+<pre>async def execute(self, context, event_queue):
+    updater = TaskUpdater(event_queue, context.task_id, context.context_id)
+<span class="hl">    await event_queue.enqueue_event(p.Task(id=context.task_id, context_id=context.context_id,</span>
+<span class="hl">        status=p.TaskStatus(state=p.TaskState.TASK_STATE_SUBMITTED)))</span>
+    await updater.start_work()
+    task = context.get_user_input()
+    if "SLOW" in task:
+        await asyncio.sleep(2)
+<span class="hl">    ctx = Context(tenant="astro", allowed=("runbook_search",))</span>
+    tools = ToolExecutor(read_handler=context_tools)
+    run = await run_agent(provider_from_env(), tools.execute, tools.available(ctx), task, ctx)
+<span class="hl">    if run.status != "completed":</span>
+<span class="hl">        await updater.failed(); return</span>
+<span class="hl">    await updater.add_artifact([p.Part(text=json.dumps({"answer": run.answer,</span>
+        "tokens": run.tokens, "run_id": run.context.run_id}))], name="runbook-evidence")
+<span class="hl">    await updater.complete()</span>
+
+async def cancel(self, context, event_queue):
+<span class="hl">    await TaskUpdater(event_queue, context.task_id, context.context_id).cancel()</span></pre>
+      </div>
+    <aside class="instructor" aria-label="Instructor notes">
+      <p><b>SAY</b> The executor first enqueues a Task, then sends a working status. That ordering is required by the SDK's event flow. It runs the same agent loop with runbook-only capabilities and publishes the result as an artifact before marking completion. Walk through the slow-task branch used by the cancellation test. Ask what the client should report if the stream ends before a completed status or before the evidence artifact arrives. It must not manufacture a successful result from a partial stream. Also point out that failure and completion are distinct terminal states. The tenant is hard-coded to Astro here; in Session 10 it comes from verified token claims, never from the message.</p>
+      <p><b>Explain the choice</b> Status and artifacts can arrive at different moments. Correct task initialization and terminal-state handling make that flow observable and testable.</p>
+      <p><b>PAUSE</b> Have learners identify the boundary in their agent's change and explain the expected failure behaviour. Compare it with the reference excerpt before accepting the change.</p>
+    </aside>
+    <details class="askgroup"><summary><span class="self">Ask yourself</span><span class="room">Ask the room</span> · 3 questions</summary><div class="askbody">
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">Why enqueue a Task before a status update?</p>
+      <details><summary>Show the answer</summary><p>The task manager needs the task identity and initial state before applying lifecycle updates. The SDK rejects an invalid event sequence.</p></details></div>
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">The stream ends after <code>WORKING</code>, with no artifact. What should your client report?</p>
+      <details><summary>Show the answer</summary><p><code>incomplete_remote_task</code>. It must not build a successful answer from a partial stream. It keeps the task ID so it can ask the service later what happened.</p></details></div>
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">Where do the specialist's tenant and tools come from, and could a caller's message change them?</p>
+      <details><summary>Show the answer</summary><p>From the specialist's own code: <code>Context(tenant="astro", allowed=("runbook_search",))</code>. The message is only the task text. From Session 10 the tenant comes from verified token claims, never from the message.</p></details></div>
+    </div></details>
+  </div>
+</section>
+
+<section class="ch" id="adapter">
+  <p class="eyebrow"><span>Client adapter</span></p>
+  <h2>Believe a remote result only when the protocol says it finished</h2>
+  <div class="stack">
+    <p class="lede" style="margin-top:0"><code>RemoteSpecialist</code> is the only part of your platform that speaks A2A. It refuses a tenant the specialist does not serve before sending anything, reads the card and refuses one without the <code>runbooks</code> skill, then reads the stream. Only a task that ended <code>COMPLETED</code> and delivered its artifact becomes a result, returned as a plain dict, so the SDK's Protocol Buffer objects never reach the rest of your code.</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 900 290" role="img" aria-label="The client adapter&#x27;s path. investigate(task, context) first checks the tenant: anything but astro raises specialist_tenant_mismatch and no request is sent. It fetches the card; if the service is unreachable the SDK raises its own error. It checks the card offers the runbooks skill, else unsupported_capability and no task is sent. It reads the stream of events, and only if the task ended COMPLETED with an artifact does it return a plain dict with the answer, tokens, remote run ID and every event; otherwise it raises incomplete_remote_task, never a made-up success.">
+          <rect class="box" x="12" y="40" width="132" height="70" rx="8"/>
+          <text class="lbl" x="24" y="66">investigate</text>
+          <text class="small" x="24" y="88">(task, context)</text>
+          <rect class="today" x="160" y="40" width="120" height="70" rx="8"/>
+          <text class="lbl" x="172" y="66">Tenant</text>
+          <text class="small" x="172" y="88">astro only</text>
+          <rect class="today" x="304" y="40" width="120" height="70" rx="8"/>
+          <text class="lbl" x="316" y="66">Card</text>
+          <text class="small" x="316" y="88">fetch it</text>
+          <rect class="today" x="448" y="40" width="120" height="70" rx="8"/>
+          <text class="lbl" x="460" y="66">Skill</text>
+          <text class="small" x="460" y="88">runbooks?</text>
+          <rect class="today" x="592" y="40" width="120" height="70" rx="8"/>
+          <text class="lbl" x="604" y="66">Stream</text>
+          <text class="small" x="604" y="88">read events</text>
+          <rect class="today" x="736" y="40" width="148" height="70" rx="8"/>
+          <text class="lbl" x="748" y="66">Finished?</text>
+          <text class="small" x="748" y="88">state + artifact</text>
+          <path class="ink" d="M144 75 H152"/><path class="arrowhead" d="M156 75 l-8 -5 v10z"/>
+          <path class="ink" d="M280 75 H296"/><path class="arrowhead" d="M300 75 l-8 -5 v10z"/>
+          <path class="ink" d="M424 75 H440"/><path class="arrowhead" d="M444 75 l-8 -5 v10z"/>
+          <path class="ink" d="M568 75 H584"/><path class="arrowhead" d="M588 75 l-8 -5 v10z"/>
+          <path class="ink" d="M712 75 H728"/><path class="arrowhead" d="M732 75 l-8 -5 v10z"/>
+          <path class="err" d="M220 110 V146"/>
+          <text class="errlbl" x="164" y="164">specialist_tenant_</text>
+          <text class="errlbl" x="164" y="180">mismatch</text>
+          <text class="small" x="164" y="198">no request sent</text>
+          <path class="err" d="M364 110 V146"/>
+          <text class="errlbl" x="308" y="164">card unreachable:</text>
+          <text class="errlbl" x="308" y="180">the SDK's error</text>
+          <path class="err" d="M508 110 V146"/>
+          <text class="errlbl" x="452" y="164">unsupported_</text>
+          <text class="errlbl" x="452" y="180">capability</text>
+          <text class="small" x="452" y="198">no task sent</text>
+          <path class="err" d="M810 110 V146"/>
+          <text class="errlbl" x="754" y="164">incomplete_</text>
+          <text class="errlbl" x="754" y="180">remote_task</text>
+          <text class="small" x="754" y="198">never a success</text>
+          <path class="ink" d="M872 110 V236 H76 V116"/><path class="arrowhead" d="M76 112 l-5 8 h10z"/>
+          <text class="small" x="250" y="228">a plain dict: answer, tokens, remote run ID and every event</text>
+          <text class="small" x="16" y="276">Every refusal is raised by your client, by name. The SDK's objects stay inside the adapter.</text>
+        </svg>
+      </div>
+      <figcaption>Four ways a remote call can fail, each with its own name. An artifact alone is not proof: it could be partial. The ending state and the evidence must both be there.</figcaption>
+    </figure>
+    <div class="two">
+      <div class="excerpt">
+        <div class="src">discover, then check the skill · agent_runtime/a2a_client.py · lines 10–14 at lesson-07</div>
+<pre>async def discover_client(http, url, streaming=True, polling=False):
+    card = await A2ACardResolver(http, base_url=url).get_agent_card()
+<span class="hl">    if not any(skill.id == "runbooks" for skill in card.skills):</span>
+<span class="hl">        raise ValueError("unsupported_capability")</span>
+    return ClientFactory(ClientConfig(httpx_client=http, streaming=streaming, polling=polling)).create(card)</pre>
+      </div>
+      <div class="excerpt">
+        <div class="src">tenant first, then the stream, then the ending · agent_runtime/a2a_client.py · lines 26–46 at lesson-07</div>
+<pre>async def investigate(self, task, context):
+<span class="hl">    if context.tenant != "astro":</span>
+<span class="hl">        raise PermissionError("specialist_tenant_mismatch")</span>
+    async with httpx.AsyncClient(headers={"Authorization": "Bearer "+self.token}, timeout=10) as http:
+        client = await discover_client(http, self.url)
+        evidence, final, events = None, None, []
+        try:
+            async for event in client.send_message(request_for(task)):
+                data = MessageToDict(event, preserving_proto_field_name=True)
+                events.append(data)
+<span class="hl">                if event.HasField("artifact_update"):</span>
+                    for part in event.artifact_update.artifact.parts:
+                        if part.text:
+<span class="hl">                            evidence = json.loads(part.text)</span>
+<span class="hl">                if event.HasField("status_update"):</span>
+<span class="hl">                    final = event.status_update.status.state</span>
+<span class="hl">            if final != p.TaskState.TASK_STATE_COMPLETED or evidence is None:</span>
+<span class="hl">                raise RuntimeError("incomplete_remote_task")</span>
+<span class="hl">            return {**evidence, "events": events}</span>
+        finally:
+            await client.close()</pre>
+      </div>
+    </div>
+    <aside class="instructor" aria-label="Instructor notes">
+      <p><b>SAY</b> The client verifies the tenant boundary before making a request, resolves the card and checks the runbooks skill. It then consumes StreamResponse events, collecting the evidence artifact and terminal status. Only a completed task with an artifact becomes a successful platform result. This adapter keeps transport-specific protobuf objects out of the rest of our incident code. Show the normalized answer, source IDs and remote run ID. From Session 08 the platform records this call as a child of the team run; A2A itself provides neither that scheduler nor that trace.</p>
+      <p><b>Explain the choice</b> A narrow adapter isolates protocol details and makes incomplete remote execution an explicit error. The service remains independently deployable.</p>
+      <p><b>PAUSE</b> Have learners identify the boundary in their agent's change and explain the expected failure behaviour. Compare it with the reference excerpt before accepting the change.</p>
+    </aside>
+    <details class="askgroup"><summary><span class="self">Ask yourself</span><span class="room">Ask the room</span> · 3 questions</summary><div class="askbody">
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">Can we treat an artifact alone as proof that the remote task completed?</p>
+      <details><summary>Show the answer</summary><p>No. It may be a partial artifact. Require the appropriate lifecycle state and the evidence contract.</p></details></div>
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">What must your platform keep from a remote call to reconcile it later?</p>
+      <details><summary>Show the answer</summary><p>The task ID (it is in the first event), the remote run ID from the artifact, the card it relied on, the last state it saw and the events. With those it can ask the service what happened, or cancel.</p></details></div>
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">The tenant check runs before any request. Why there, and not after the service answers?</p>
+      <details><summary>Show the answer</summary><p>So a request for the wrong tenant never leaves your process: no network call, no data sent to a service that does not serve that tenant. The second Lesson 07 check proves it by pointing the adapter at a port where nothing listens.</p></details></div>
+    </div></details>
+  </div>
+</section>
+
+<section class="ch" id="cancel">
+  <p class="eyebrow"><span>Cancellation</span></p>
+  <h2>Cancel by task ID; a dropped connection stops nothing</h2>
+  <div class="stack">
+    <p class="lede" style="margin-top:0">To cancel, the client needs the task's ID before the work finishes. <code>cancel_slow_task</code> sends a SLOW task without streaming, so the service answers at once with the submitted task, then sends a cancel request with its ID and gets <code>TASK_STATE_CANCELED</code> back. Simply going away is not the same: a client that disconnects leaves the remote task <code>WORKING</code>, and it runs to its end unless someone cancels it.</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 900 316" role="img" aria-label="Two timelines for a slow task. Above, cancel by task ID: the client sends a SLOW task in polling mode, which returns at once with the task ID in state SUBMITTED; it sends CancelTask with that ID as a request of its own; the task ends CANCELED in about 10 milliseconds instead of running 2 seconds. Below, a dropped connection: the client sends the same task, then disconnects or gives up; the remote task is still WORKING, as GetTask shows, and runs to its end unless someone cancels it. The task ID is the only handle on work running in another process.">
+          <text class="tag apptag" x="20" y="40">CANCEL BY TASK ID</text>
+          <rect class="box" x="20" y="54" width="196" height="60" rx="8"/>
+          <text class="lbl" x="34" y="80">Send a SLOW task</text>
+          <text class="small" x="34" y="100">polling: returns at once</text>
+          <rect class="box" x="240" y="54" width="196" height="60" rx="8"/>
+          <text class="lbl" x="254" y="80">Task ID back</text>
+          <text class="small" x="254" y="100">state SUBMITTED</text>
+          <rect class="today" x="460" y="54" width="196" height="60" rx="8"/>
+          <text class="lbl" x="474" y="80">CancelTask(id)</text>
+          <text class="small" x="474" y="100">a request of its own</text>
+          <rect class="done" x="680" y="54" width="200" height="60" rx="8"/>
+          <text class="donetxt" x="694" y="80">CANCELED</text>
+          <text class="small" x="694" y="100">in about 10 ms, not 2 s</text>
+          <path class="ink" d="M216 84 H232"/><path class="arrowhead" d="M236 84 l-8 -5 v10z"/>
+          <path class="ink" d="M436 84 H452"/><path class="arrowhead" d="M456 84 l-8 -5 v10z"/>
+          <path class="ink" d="M656 84 H672"/><path class="arrowhead" d="M676 84 l-8 -5 v10z"/>
+          <text class="tag" x="20" y="182">A DROPPED CONNECTION</text>
+          <rect class="box" x="20" y="196" width="196" height="60" rx="8"/>
+          <text class="lbl" x="34" y="222">Send a SLOW task</text>
+          <text class="small" x="34" y="242">the client has the task</text>
+          <rect class="fail" x="240" y="196" width="196" height="60" rx="8"/>
+          <text class="lbl" x="254" y="222">Client stops</text>
+          <text class="small" x="254" y="242">disconnects or gives up</text>
+          <rect class="think" x="460" y="196" width="196" height="60" rx="8"/>
+          <text class="lbl" x="474" y="222">Still WORKING</text>
+          <text class="small" x="474" y="242">GetTask says so</text>
+          <rect class="box" x="680" y="196" width="200" height="60" rx="8"/>
+          <text class="lbl" x="694" y="222">Runs to its end</text>
+          <text class="small" x="694" y="242">unless it is cancelled</text>
+          <path class="ink" d="M216 226 H232"/><path class="arrowhead" d="M236 226 l-8 -5 v10z"/>
+          <path class="ink" d="M436 226 H452"/><path class="arrowhead" d="M456 226 l-8 -5 v10z"/>
+          <path class="ink" d="M656 226 H672"/><path class="arrowhead" d="M676 226 l-8 -5 v10z"/>
+          <text class="small" x="20" y="300">The task ID is your only handle on work that runs in someone else's process: keep it.</text>
+        </svg>
+      </div>
+      <figcaption>The checkpoint measured both: the cancel returned in about 10 ms, and after the client stopped listening the task was still WORKING when asked for by its ID.</figcaption>
+    </figure>
+    <div class="two">
+      <div class="excerpt">
+        <div class="src">get the task ID, then cancel it · agent_runtime/a2a_client.py · lines 49–59 at lesson-07</div>
+<pre>async def cancel_slow_task(url):
+    async with httpx.AsyncClient(headers={"Authorization": "Bearer demo-specialist-token"}, timeout=10) as http:
+<span class="hl">        client = await discover_client(http, url, streaming=False, polling=True)</span>
+        try:
+            async for event in client.send_message(request_for("SLOW INC-001 payments")):
+<span class="hl">                task_id = event.task.id</span>
+<span class="hl">                break</span>
+<span class="hl">            task = await client.cancel_task(p.CancelTaskRequest(id=task_id))</span>
+<span class="hl">            return p.TaskState.Name(task.status.state)</span>
+        finally:
+            await client.close()</pre>
+      </div>
+      <div class="excerpt">
+        <div class="src">the given launcher stops the service whatever happens · course/local_service.py · lines 35–42 at lesson-07</div>
+<pre>    yield url
+<span class="hl">finally:</span>
+<span class="hl">    if process.returncode is None:</span>
+<span class="hl">        process.terminate()</span>
+        try:
+            await asyncio.wait_for(process.wait(), 5)
+        except TimeoutError:
+<span class="hl">            process.kill(); await process.wait()</span></pre>
+      </div>
+    </div>
+    <aside class="instructor" aria-label="Instructor notes">
+      <p><b>SAY</b> Run the complete demo and inspect four streamed events, the cited runbook result, HTTP 401 for the unauthorized request and TASK_STATE_CANCELED for the slow task. The helper starts an ephemeral loopback service and terminates it after the checks. For cancellation, the client first obtains a task ID using return-immediately polling and then sends CancelTask. Ask participants to describe what information must be retained if the client disconnects and later wants to inspect or cancel the task. A transport disconnect does not itself prove that remote execution stopped.</p>
+      <p><b>Explain the choice</b> The acceptance test uses a real local HTTP connection and the official client and server protocol implementation. It does not verify third-party A2A agents, enterprise identity providers or cross-network deployment.</p>
+      <p><b>PAUSE</b> Have learners identify the boundary in their agent's change and explain the expected failure behaviour. Compare it with the reference excerpt before accepting the change.</p>
+    </aside>
+    <details class="askgroup"><summary><span class="self">Ask yourself</span><span class="room">Ask the room</span> · 2 questions</summary><div class="askbody">
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">If the network drops, is the remote task cancelled?</p>
+      <details><summary>Show the answer</summary><p>Not necessarily. Reconcile the remote task state using its identifier and issue cancellation when required.</p></details></div>
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">Why does the lab start the specialist on a free port and stop it in a <code>finally</code> block?</p>
+      <details><summary>Show the answer</summary><p>A free port avoids colliding with anything already running, and the <code>finally</code> stops the service even when a check fails, so no stray server keeps a port or answers the next run.</p></details></div>
+    </div></details>
+  </div>
+</section>
+
+<section class="ch" id="build">
+  <p class="eyebrow"><span>Guided build</span></p>
+  <h2>How you build it: four bounded prompts</h2>
+  <div class="prose">
+    <p>The instructor shows each prompt and the change it produces; you run the same prompt in your own project, in the same order, and judge the result before moving on. Your coding agent writes the code and runs the checks.</p>
+    <p class="muted">Rule for the whole build: a coding agent saying "done" is not evidence. Look at the diff and at the check output.</p>
+  </div>
+  <div class="stack">
+    <nav class="route" id="route" aria-label="Build route">
+      <a href="#prepare">Prepare</a><span class="arr" aria-hidden="true">→</span><a href="#orient">Add the check pack</a><span class="arr" aria-hidden="true">→</span><a href="#step1">Build 1</a><span class="arr" aria-hidden="true">→</span><a href="#step2">Build 2</a><span class="arr" aria-hidden="true">→</span><a href="#step3">Build 3</a><span class="arr" aria-hidden="true">→</span><a href="#step4">Build 4</a><span class="arr" aria-hidden="true">→</span><a href="#exercise">Exercise</a><span class="arr" aria-hidden="true">→</span><a href="#verify">Verify</a><span class="arr" aria-hidden="true">→</span><a href="#review">Review</a>
+    </nav>
+  </div>
+
+  <div class="links">
+    <a href="https://github.com/maxvpavlov/ciklum-innovate-l3-2026/tree/main/learner-kit/lessons/07"><span class="q">Session 07 kit</span><span class="mono">learner-kit/lessons/07</span><span class="muted">check pack, given launcher and interfaces</span></a>
+    <a href="https://github.com/maxvpavlov/ciklum-innovate-l3-2026/blob/main/L3%202026%20Agentic%20Platform%20Instructor%20Materials/incident-platform/LEARNER_PROMPTS.md#07-a2a-across-independent-agent-services"><span class="q">Every session's prompts</span><span class="mono">LEARNER_PROMPTS.md</span><span class="muted">the same prompts, in one file</span></a>
+    <a href="https://maxvpavlov.github.io/ciklum-innovate-l3-2026/lesson-06/"><span class="q">Session 06 page</span><span class="mono">maxvpavlov.github.io/…/lesson-06</span><span class="muted">the supervisor and its children</span></a>
+    <a href="https://maxvpavlov.github.io/ciklum-innovate-l3-2026/lesson-07-just-prompts/"><span class="q">Just the prompts</span><span class="mono">maxvpavlov.github.io/…/lesson-07-just-prompts</span><span class="muted">all nine in order, for after class</span></a>
+    <a href="https://maxvpavlov.github.io/ciklum-innovate-l3-2026/lesson-07/"><span class="q">This page</span><span class="mono">maxvpavlov.github.io/…/lesson-07</span><span class="muted">bookmark it for after class</span></a>
+  </div>
+
+  <div class="stack">
+    <h3>What you build today</h3>
+    <div class="stack" style="margin-top:0">
+      <div class="excerpt">
+        <div class="src">~/agentic-course/my-platform · after Session 07 (what you build today highlighted)</div>
+<pre><span class="hl">agent_runtime/a2a_service.py         you build · app: the Agent Card, the bearer check, SpecialistExecutor</span>
+<span class="hl">agent_runtime/a2a_client.py          you build · RemoteSpecialist, cancel_slow_task</span>
+agent_runtime/core.py                <span class="muted">unchanged · the specialist runs the same run_agent</span>
+agent_runtime/supervisor.py          <span class="muted">Session 06, unchanged · does not call the specialist yet</span>
+agentic_platform/                    <span class="muted">given · the platform shell, unchanged</span>
+<span class="hl">course/local_service.py              given · starts a service on a free loopback port, then stops it</span>
+course/__init__.py                   <span class="muted">LESSON = 6, raised to 7 when verified</span>
+<span class="hl">course/labs/l07.py                   check pack · the Session 07 demonstration</span>
+<span class="hl">tests/test_lesson07.py               check pack · two new checks</span></pre>
+      </div>
+      <div class="prose" style="margin-top:0">
+        <p><b>The specialist is a second program.</b> The lab starts <code>agent_runtime.a2a_service:app</code> as its own uvicorn process with the given <code>course/local_service.py</code>, on a free loopback port, and stops it afterwards. The Lesson 07 kit README lists the interfaces your code must provide: <code>RemoteSpecialist</code> and <code>cancel_slow_task</code> in <code>agent_runtime/a2a_client.py</code>, and <code>app</code> in <code>agent_runtime/a2a_service.py</code>. Nothing in your platform shell or your supervisor calls the specialist yet.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="terminal" id="prepare">
+    <div class="bar"><span class="switch">Switch to terminal · Prepare the workspace</span><span class="file">confirms lesson-06 · updates the course copy</span></div>
+    <div class="body">
+      <p class="goal">Start your coding agent in <code>~/agentic-course</code>. It reads your <code>AGENTS.md</code>, confirms your Session 06 work still passes and refreshes your read-only copy of the course repository, which now holds the Session 07 kit.</p>
+      <details class="fold"><summary><span class="show">Show prompt</span><span class="hide">Hide prompt</span></summary><div class="prompt" id="pP"><span class="pfx">PROMPT ▸ </span>Prepare my learner project for Lesson 07. Open my project repository in my course GitLab group on gitlab.ciklum.net, cloning it into ~/agentic-course/my-platform if it is not there, read its AGENTS.md first if it has one and follow it, and confirm it holds my completed lesson-06 work with all its checks passing. Update my read-only copy of the course repository in ~/agentic-course/course, cloning it from https://github.com/maxvpavlov/ciklum-innovate-l3-2026 if it is missing, and tell me the commit it was at before and after the update and which files under learner-kit/lessons/07 changed; its learner-kit folder is the course kit. Use the pinned Python 3.12 environment and the offline mock provider. Do not add this lesson's work yet. Report the project location, its current checkpoint, the test results and any missing prerequisites. Do not ask me to run terminal commands.</div><div class="expect"><span class="pfx">EXPECT ▸ </span>your project at lesson-06 with <b>29 passed</b>, the course copy's commit before and after, and the files that changed under <code>learner-kit/lessons/07</code>. No code changes.</div></details>
+      <div><button class="copy" type="button" data-copy="pP">Copy prompt</button></div>
+    </div>
+  </div>
+
+  <div class="terminal" id="orient">
+    <div class="bar"><span class="switch">Switch to terminal · Add the check pack</span><span class="file">the checks and the launcher · no implementation yet</span></div>
+    <div class="body">
+      <p class="goal">The agent copies the Session 07 checks and the given launcher into your project, shows which checks fail and why, and lists what they need from your code before writing any.</p>
+      <details class="fold"><summary><span class="show">Show prompt</span><span class="hide">Hide prompt</span></summary><div class="prompt" id="pO"><span class="pfx">PROMPT ▸ </span>Read learner-kit/lessons/07 in the course repository: its README, the given files and the check pack. Copy the whole given files and the check pack into my project exactly as the README says, without changing them, and commit that; a given definition that must be pasted into a module is added in the build step that creates or changes that module. Then run the tests and report what fails and why: at first this lesson's test file may fail to import, because the modules it needs do not exist yet. List the interfaces my code must provide, with the exact names, signatures, fields and error codes the tests use, and the capability they verify. Explain the implementation sequence before we begin. Do not write the implementation yet, and do not look for or use a finished solution.</div><div class="expect"><span class="pfx">EXPECT ▸ </span>the check pack and <code>course/local_service.py</code> committed. This time the Lesson 07 test file imports, so the full suite runs: <b>29 passed, 2 failed</b>, both Lesson 07 checks, for want of <code>agent_runtime/a2a_client.py</code>. The interfaces: <code>RemoteSpecialist</code> and <code>cancel_slow_task</code> in <code>agent_runtime/a2a_client.py</code>, and <code>app</code> in <code>agent_runtime/a2a_service.py</code>, which the lab starts as a service. The agent should name the pinned A2A SDK 1.1.2 from your lock file, not an older tutorial's API.</div></details>
+      <div><button class="copy" type="button" data-copy="pO">Copy prompt</button></div>
+    </div>
+  </div>
+
+  <div class="terminal" id="step1">
+    <div class="bar"><span class="switch">Switch to terminal · Build step 1 of 4</span><span class="file">new file · agent_runtime/a2a_service.py · the card and the check</span></div>
+    <div class="body">
+      <p class="goal">Publish the specialist's Agent Card and guard its task endpoint with the bearer token. <a href="#card">The card</a>.</p>
+      <details class="fold"><summary><span class="show">Show prompt</span><span class="hide">Hide prompt</span></summary><div class="prompt" id="p1"><span class="pfx">PROMPT ▸ </span>For Lesson 07, continue in my learner project. Create the independent runbook specialist in agent_runtime/a2a_service.py with the pinned A2A SDK. Advertise the expected skill, interface, protocol and streaming capability through an Agent Card. Enforce the local teaching bearer credential at the endpoint and keep the service read-only and tenant-scoped. Explain what the card advertises, what application code actually enforces, and why this shared credential is temporary. Build to the interfaces the Lesson 07 check pack uses, and do not edit the check pack or the given files. Preserve earlier behaviour, run relevant checks and show the change and observed evidence. Stop at this step.</div><div class="expect"><span class="pfx">EXPECT ▸ </span><code>agent_runtime/a2a_service.py</code> with an <code>app</code> whose card, read from <code>/.well-known/agent-card.json</code> without a token, names the <code>runbooks</code> skill, the <code>/a2a</code> interface over JSON-RPC 1.0, streaming and a bearer scheme; a request to <code>/a2a</code> without the token answered 401, shown against the running service in a throwaway script. An explanation that the card describes and the middleware enforces, and that one shared token identifies nobody. Still 29 passed and the 2 Lesson 07 checks failing.</div></details>
+      <div><button class="copy" type="button" data-copy="p1">Copy prompt</button></div>
+    </div>
+  </div>
+
+  <div class="ask readcode"><span class="label">Read your code · after build step 1</span>
+    <p class="q">the card and the bearer check, in your agent_runtime/a2a_service.py</p>
+    <p class="hint">Open the file in your editor and answer these from your own code before you run the next prompt.</p>
+    <ol><li>Which skill ID, interface URL, protocol binding and version does your card advertise, and where is it built?</li><li>Which paths does your bearer check guard, and which does it leave open? How does it compare the token?</li><li>Where does the expected token come from, and who else knows it?</li></ol>
+    <details><summary>Show likely answers</summary><p>In the reference the card is built in <code>make_app</code>: skill <code>runbooks</code>, interface <code>base_url + "/a2a"</code>, binding <code>JSONRPC</code>, version <code>1.0</code>, streaming on and a bearer scheme. The middleware checks only <code>/a2a</code>, so the card stays readable, and compares the whole header with <code>"Bearer " + token</code> using <code>hmac.compare_digest</code>, which takes the same time whatever the mismatch. The token comes from <code>A2A_TOKEN</code> or the demo default, and every caller shares it, so it identifies nobody.</p></details>
+    <p class="hint">Stuck? Ask your agent to point to the lines, not to explain them:</p>
+    <pre class="showme" id="rc1">Show me the lines in my project that answer these questions, with file names and line numbers. Point to the code only: do not change anything and do not explain it, I will.
+1. Which skill ID, interface URL, protocol binding and version does your card advertise, and where is it built?
+2. Which paths does your bearer check guard, and which does it leave open? How does it compare the token?
+3. Where does the expected token come from, and who else knows it?</pre>
+    <div><button class="copy" type="button" data-copy="rc1">Copy question</button></div>
+  </div>
+
+  <div class="terminal" id="step2">
+    <div class="bar"><span class="switch">Switch to terminal · Build step 2 of 4</span><span class="file">agent_runtime/a2a_service.py · SpecialistExecutor</span></div>
+    <div class="body">
+      <p class="goal">Run the specialist's own agent loop and report the task's life as events: the task, <code>WORKING</code>, the evidence artifact and one ending. <a href="#lifecycle">The lifecycle</a>.</p>
+      <details class="fold"><summary><span class="show">Show prompt</span><span class="hide">Hide prompt</span></summary><div class="prompt" id="p2"><span class="pfx">PROMPT ▸ </span>For Lesson 07, continue in my learner project. Implement SpecialistExecutor's task lifecycle using the SDK's event flow. Enqueue the initial task before status updates, run the existing agent loop with runbook-only access, publish evidence as an artifact and report the correct terminal state. Add the deterministic slow-task fixture for cancellation. Demonstrate incomplete execution without manufacturing a successful answer. Build to the interfaces the Lesson 07 check pack uses, and do not edit the check pack or the given files. Preserve earlier behaviour, run relevant checks and show the change and observed evidence. Stop at this step.</div><div class="expect"><span class="pfx">EXPECT ▸ </span><code>SpecialistExecutor</code>: a task for INC-001 streaming four events, the task <code>SUBMITTED</code>, <code>WORKING</code>, the <code>runbook-evidence</code> artifact and <code>COMPLETED</code>, its answer citing <code>rb-pool-v1</code>; a run that does not complete ending <code>FAILED</code> with no artifact; a task containing SLOW waiting two seconds first. Shown with a throwaway client; still 29 passed and 2 failing.</div></details>
+      <div><button class="copy" type="button" data-copy="p2">Copy prompt</button></div>
+    </div>
+  </div>
+
+  <div class="ask readcode"><span class="label">Read your code · after build step 2</span>
+    <p class="q">SpecialistExecutor, in your agent_runtime/a2a_service.py</p>
+    <p class="hint">Open the file in your editor and answer these from your own code before you run the next prompt.</p>
+    <ol><li>In what order does execute emit its events, and where is the first Task enqueued?</li><li>Which Context does the remote run get, and could the caller's message change its tenant or tools?</li><li>What happens when the run does not complete, and what does cancel do?</li></ol>
+    <details><summary>Show likely answers</summary><p>The Task in state <code>SUBMITTED</code> is enqueued before <code>start_work()</code> sends <code>WORKING</code>; then the <code>runbook-evidence</code> artifact, then <code>complete()</code>. The Context is fixed in code, tenant <code>astro</code> and only <code>runbook_search</code>; the message is only the task text. A run that does not complete calls <code>failed()</code> and returns before any artifact; <code>cancel</code> sends the cancelled status through a <code>TaskUpdater</code>.</p></details>
+    <p class="hint">Stuck? Ask your agent to point to the lines, not to explain them:</p>
+    <pre class="showme" id="rc2">Show me the lines in my project that answer these questions, with file names and line numbers. Point to the code only: do not change anything and do not explain it, I will.
+1. In what order does execute emit its events, and where is the first Task enqueued?
+2. Which Context does the remote run get, and could the caller's message change its tenant or tools?
+3. What happens when the run does not complete, and what does cancel do?</pre>
+    <div><button class="copy" type="button" data-copy="rc2">Copy question</button></div>
+  </div>
+
+  <div class="terminal" id="step3">
+    <div class="bar"><span class="switch">Switch to terminal · Build step 3 of 4</span><span class="file">new file · agent_runtime/a2a_client.py · RemoteSpecialist</span></div>
+    <div class="body">
+      <p class="goal">The platform's side: check the tenant, discover the card and its skill, read the stream and accept only a finished task with its evidence. <a href="#adapter">The adapter</a>.</p>
+      <details class="fold"><summary><span class="show">Show prompt</span><span class="hide">Hide prompt</span></summary><div class="prompt" id="p3"><span class="pfx">PROMPT ▸ </span>For Lesson 07, continue in my learner project. Implement the platform-facing RemoteSpecialist adapter in agent_runtime/a2a_client.py. Check the allowed tenant, discover the expected capability, consume streamed artifacts and status, and normalize a completed result into the platform contract. Reject an incomplete stream. Show the evidence and remote run identifier, and explain what must be retained for later reconciliation. Build to the interfaces the Lesson 07 check pack uses, and do not edit the check pack or the given files. Preserve earlier behaviour, run relevant checks and show the change and observed evidence. Stop at this step.</div><div class="expect"><span class="pfx">EXPECT ▸ </span><code>RemoteSpecialist.investigate</code> returning the answer citing <code>rb-pool-v1</code>, 55 fixture tokens, the remote run ID and four events; a <code>locomotive</code> context refused as <code>specialist_tenant_mismatch</code> before any request; a card without the <code>runbooks</code> skill refused as <code>unsupported_capability</code>; a stream without <code>COMPLETED</code> or without an artifact raising <code>incomplete_remote_task</code>. The tenant check now passes: <b>30 passed, 1 failed</b>, the demonstration, until <code>cancel_slow_task</code> exists.</div></details>
+      <div><button class="copy" type="button" data-copy="p3">Copy prompt</button></div>
+    </div>
+  </div>
+
+  <div class="ask readcode"><span class="label">Read your code · after build step 3</span>
+    <p class="q">RemoteSpecialist, in your agent_runtime/a2a_client.py</p>
+    <p class="hint">Open the file in your editor and answer these from your own code before you run the next prompt.</p>
+    <ol><li>Which check runs before any network call, and what does it raise?</li><li>Where is the card fetched and its skill checked, and what is raised when the skill is missing?</li><li>Which two conditions must both hold before investigate returns, and what does it return?</li></ol>
+    <details><summary>Show likely answers</summary><p>The tenant check: anything but <code>astro</code> raises <code>PermissionError("specialist_tenant_mismatch")</code> before the HTTP client is even created. The card is fetched with the SDK's card resolver, and a card without a <code>runbooks</code> skill raises <code>ValueError("unsupported_capability")</code>. The last status must be <code>TASK_STATE_COMPLETED</code> and an evidence artifact must have arrived, otherwise <code>RuntimeError("incomplete_remote_task")</code>; it returns the artifact's dict (answer, tokens, run ID) plus every event.</p></details>
+    <p class="hint">Stuck? Ask your agent to point to the lines, not to explain them:</p>
+    <pre class="showme" id="rc3">Show me the lines in my project that answer these questions, with file names and line numbers. Point to the code only: do not change anything and do not explain it, I will.
+1. Which check runs before any network call, and what does it raise?
+2. Where is the card fetched and its skill checked, and what is raised when the skill is missing?
+3. Which two conditions must both hold before investigate returns, and what does it return?</pre>
+    <div><button class="copy" type="button" data-copy="rc3">Copy question</button></div>
+  </div>
+
+  <div class="terminal" id="step4">
+    <div class="bar"><span class="switch">Switch to terminal · Build step 4 of 4</span><span class="file">agent_runtime/a2a_client.py · cancel_slow_task · the full demo</span></div>
+    <div class="body">
+      <p class="goal">Cancel a slow remote task by its ID, and run the whole demonstration over real local HTTP. <a href="#cancel">Cancellation</a>.</p>
+      <details class="fold"><summary><span class="show">Show prompt</span><span class="hide">Hide prompt</span></summary><div class="prompt" id="p4"><span class="pfx">PROMPT ▸ </span>For Lesson 07, continue in my learner project. Make the Session 07 check pack pass with the real local HTTP demonstration, using the given service launcher for cleanup. Show discovery, streamed progress and evidence, rejection of an unauthenticated request, and confirmed cancellation of a slow remote task. Keep third-party services and live model calls out of this local check. Explain why a disconnected client is not proof that remote work has stopped. Build to the interfaces the Lesson 07 check pack uses, and do not edit the check pack or the given files. Preserve earlier behaviour, run relevant checks and show the change and observed evidence. Stop at this step.</div><div class="expect"><span class="pfx">EXPECT ▸ </span><code>cancel_slow_task</code> returning <code>TASK_STATE_CANCELED</code>; the lab, through the given launcher, showing discovery, the answer, four stream events and 401 for the unauthenticated request; the full suite at <b>31 passed</b>; an explanation that a disconnected client has not stopped the remote work.</div></details>
+      <div><button class="copy" type="button" data-copy="p4">Copy prompt</button></div>
+    </div>
+  </div>
+
+  <div class="ask readcode"><span class="label">Read your code · after build step 4</span>
+    <p class="q">cancel_slow_task, in your agent_runtime/a2a_client.py, and the given course/local_service.py</p>
+    <p class="hint">Open the file in your editor and answer these from your own code before you run the next prompt.</p>
+    <ol><li>How does cancel_slow_task get the task's ID before the task finishes?</li><li>Which request cancels the task, and which state comes back?</li><li>How does the lab start the service, how does it know the service is up, and when is it stopped?</li></ol>
+    <details><summary>Show likely answers</summary><p>It asks for a non-streaming client with polling, so sending the SLOW task returns at once with the submitted task, and it takes the ID from that first answer. A cancel request with the ID (<code>CancelTaskRequest</code>) returns the task in <code>TASK_STATE_CANCELED</code>. <code>local_service</code> picks a free loopback port, starts uvicorn there with <code>MODEL_PROVIDER=mock</code>, polls the card until it answers 200, and terminates the process in a <code>finally</code>, killing it if it has not stopped in five seconds.</p></details>
+    <p class="hint">Stuck? Ask your agent to point to the lines, not to explain them:</p>
+    <pre class="showme" id="rc4">Show me the lines in my project that answer these questions, with file names and line numbers. Point to the code only: do not change anything and do not explain it, I will.
+1. How does cancel_slow_task get the task's ID before the task finishes?
+2. Which request cancels the task, and which state comes back?
+3. How does the lab start the service, how does it know the service is up, and when is it stopped?</pre>
+    <div><button class="copy" type="button" data-copy="rc4">Copy question</button></div>
+  </div>
+
+</section>
+
+<section class="ch" id="exercise">
+  <p class="eyebrow"><span>Learner exercise</span></p>
+  <h2>Break the remote call on purpose: predict first, then run</h2>
+  <div class="stack">
+    <p class="lede">Have your agent run the specialist on its own, on a fixed loopback port such as 8010, then try each case below. Write down the result you expect first. The point is to tell the failures apart: each has its own name and its own fix.</p>
+    <div class="predict">
+      <div><span class="set">no bearer token on /a2a</span><span class="out">HTTP 401</span><span class="muted">The card is still readable.</span></div>
+      <div><span class="set">a card without the runbooks skill</span><span class="out">unsupported_capability</span><span class="muted">No task is sent.</span></div>
+      <div><span class="set">tenant locomotive</span><span class="out">specialist_tenant_mismatch</span><span class="muted">No request leaves your process.</span></div>
+      <div><span class="set">specialist not running</span><span class="out">card not found</span><span class="muted">The SDK's own error, before any task.</span></div>
+      <div><span class="set">stream ends early</span><span class="out">incomplete_remote_task</span><span class="muted">Never a success.</span></div>
+      <div><span class="set">slow task, cancelled by ID</span><span class="out">TASK_STATE_CANCELED</span><span class="muted">In about 10 ms, not 2 s.</span></div>
+      <div><span class="set">slow task, client walks away</span><span class="out">still WORKING</span><span class="muted">Ask by its task ID.</span></div>
+    </div>
+    <div class="terminal" style="margin-top:0">
+      <div class="bar"><span class="switch">Switch to terminal · Exercise</span><span class="file">a throwaway script · stop the service afterwards</span></div>
+      <div class="body">
+        <details class="fold"><summary><span class="show">Show prompt</span><span class="hide">Hide prompt</span></summary><div class="prompt" id="p5"><span class="pfx">PROMPT ▸ </span>Help me carry out the Lesson 07 learner exercise in my existing project: Run the local service separately, fetch its Agent Card and call the client adapter. Try a missing bearer credential, an unsupported skill declaration and a deliberately slow task. Record the distinction between authentication failure, capability mismatch, incomplete streaming and confirmed cancellation. First state the expected outcomes, then run the experiment in a throwaway script outside tests/, or from a clean Git state you can restore. Show the observed results and explain any discrepancy. Keep the original acceptance criteria and restore temporary experiments when finished.</div><div class="expect"><span class="pfx">EXPECT ▸ </span>your predictions first; then, against the specialist running on its own port: its card fetched, the adapter's answer, 401 without the token, <code>unsupported_capability</code> for a card without the skill, <code>TASK_STATE_CANCELED</code> for the slow task, and <code>incomplete_remote_task</code> for a stream that ends early, each explained as a different kind of failure. The service stopped and nothing left in <code>tests/</code>.</div></details>
+      <div><button class="copy" type="button" data-copy="p5">Copy prompt</button></div>
+      </div>
+    </div>
+    <div class="cards">
+      <div><span class="q">More practice: local or remote</span><p>Compare local and remote specialist execution on the same task and record the additional failure modes.</p></div>
+      <div><span class="q">More practice: what to pin</span><p>Decide which Agent Card fields a registry should pin, and what review should happen before a changed card is trusted again.</p></div>
+      <div><span class="q">More practice: a real service</span><p>Design a persistent task store and a per-caller service credential for the specialist without changing the platform-facing adapter contract.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="ch" id="verify">
+  <p class="eyebrow"><span>Verification</span></p>
+  <h2>Evidence, not claims</h2>
+  <div class="stack">
+    <div class="two">
+      <div class="prose" style="margin-top:0">
+        <p class="big">31 passed</p>
+        <p>Twenty-nine from Sessions 01 to 06, still passing, plus two new checks: the real A2A demonstration over local HTTP (discovery, the stream, 401 and cancellation) and the tenant check, which refuses a <code>locomotive</code> context before any network call.</p>
+        <p class="muted">Unrun or skipped checks are not passes. Look at the actual output, not the agent's summary. Run IDs and timings vary; the answer, the event count, the 401 and the cancelled state must not.</p>
+      </div>
+      <figure>
+<pre class="result">{
+  "protocol": "A2A 1.0 JSON-RPC",
+  "answer": {
+    "status": "complete",
+    "cause": "connection_pool_exhaustion",
+    "summary": "INC-001: connection_pool_exhaustion",
+    "evidence": [
+      "rb-pool-v1"
+    ]
+  },
+  "stream_events": 4,
+  "unauthorized_status": 401,
+  "remote_cancellation": "TASK_STATE_CANCELED"
+}</pre>
+        <figcaption>The Session 07 lab output, exactly as the lesson-07 checkpoint printed it. Only one source is cited: the specialist reads runbooks, not logs.</figcaption>
+      </figure>
+    </div>
+    <div class="terminal" style="margin-top:0">
+      <div class="bar"><span class="switch">Switch to terminal · Verify and push</span><span class="file">check pack · full suite · push to GitLab</span></div>
+      <div class="body">
+        <details class="fold"><summary><span class="show">Show prompt</span><span class="hide">Hide prompt</span></summary><div class="prompt" id="p6"><span class="pfx">PROMPT ▸ </span>Verify my Lesson 07 implementation against its completion criteria. Update the checkpoint indicator in course/__init__.py to 7 only when the required capability is present. Run the full test suite, which includes the Lesson 07 check pack and every earlier lesson's tests, and then the Session 07 demonstration with python -m course.lab 7, all unchanged and using the offline provider (MODEL_PROVIDER unset or set to mock). Confirm that the passing count matches the one in the Lesson 07 check pack README. Keep the expected outcomes unchanged. Report checks actually executed, failures, relevant output and any untested integration. Explain the result. When the checks pass, add this lesson's entry to the progress log in AGENTS.md: the checkpoint, the test result you observed and what the lesson added, named as in the Lesson 07 check pack README, and nothing you did not see. Then commit my work and push it to my repository on gitlab.ciklum.net; if glab is also signed in to other GitLab hosts, make sure the push goes to gitlab.ciklum.net. Do not equate an unrun or skipped check with a pass.</div><div class="expect"><span class="pfx">EXPECT ▸ </span><b>31 passed</b>, the lab output above, <code>LESSON = 7</code>, a Lesson 07 entry in <code>AGENTS.md</code> and a push to your repository on gitlab.ciklum.net.</div></details>
+      <div><button class="copy" type="button" data-copy="p6">Copy prompt</button></div>
+        <div id="review"><details class="fold"><summary><span class="show">Show prompt</span><span class="hide">Hide prompt</span></summary><div class="prompt" id="p7"><span class="pfx">PROMPT ▸ </span>Review my completed Lesson 07 work against the Lesson 07 check pack and completion criteria. Show the files I changed and the interfaces I provide, and explain how each completion criterion is met with code or test evidence. Point out the design choices I made that the check pack does not force, and what each one costs or gains. Preserve deliberate improvements and earlier capabilities.</div><div class="expect"><span class="pfx">EXPECT ▸ </span>the files you changed (<code>agent_runtime/a2a_service.py</code>, <code>agent_runtime/a2a_client.py</code>, <code>course/__init__.py</code>, <code>AGENTS.md</code>, with the given <code>course/local_service.py</code>), each completion criterion tied to a check, and the choices the checks do not force, such as which paths the token guards or what the adapter keeps for later.</div></details>
+      <div><button class="copy" type="button" data-copy="p7">Copy prompt</button></div></div>
+      </div>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Completion criterion</th><th>Shown by</th></tr></thead>
+        <tbody>
+          <tr><td>The card is fetched from the well-known endpoint and advertises the expected skill.</td><td>the demonstration check: the adapter reads the card and refuses one without the <code>runbooks</code> skill</td></tr>
+          <tr><td>The real HTTP stream contains task progress, an evidence artifact and completion.</td><td>the demonstration check: the adapter returns only after <code>COMPLETED</code> and an artifact; the lab's <code>stream_events</code> is 4</td></tr>
+          <tr><td>Unauthenticated task requests receive HTTP 401.</td><td>the demonstration check: the lab's <code>unauthorized_status</code></td></tr>
+          <tr><td>The client rejects an incompatible tenant before making a request.</td><td>the tenant check, which points the adapter at a port where nothing listens</td></tr>
+          <tr><td>The slow remote task reaches TASK_STATE_CANCELED.</td><td>the demonstration check: the lab's <code>remote_cancellation</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">The criteria are quoted word for word from the "Completion criteria" in <a href="https://github.com/maxvpavlov/ciklum-innovate-l3-2026/blob/main/learner-kit/lessons/07/README.md"><code>learner-kit/lessons/07/README.md</code></a>, which is the authority: the Verify prompt checks your work against it.</p>
+    <p class="muted"><b>Not tested in this session:</b> a third-party A2A agent, a remote network, an enterprise identity provider and a live model inside the specialist. The check uses the official SDK on both sides of a real local HTTP connection.</p>
+  </div>
+</section>
+
+<section class="ch" id="recover">
+  <p class="eyebrow"><span>When something breaks</span></p>
+  <h2>Recovery prompts for the usual failures</h2>
+  <div class="stack">
+    <p class="lede" style="margin-top:0">Paste the matching prompt; it asks your agent to reproduce, fix the smallest thing and rerun the checks.</p>
+    <aside class="instructor" aria-label="Instructor notes">
+      <div class="tablewrap"><table>
+        <thead><tr><th>Symptom</th><th>Diagnostic focus</th><th>Recovery</th></tr></thead>
+        <tbody>
+          <tr><td>An old tutorial's types or imports fail</td><td>Check whether it targets A2A 0.3 rather than the pinned 1.1.2 SDK and 1.0 protocol.</td><td>Use the repository's protobuf request types, factory API and generated routes. Restore the lock file before debugging application logic.</td></tr>
+          <tr><td>The server rejects a status event</td><td>A Task may not have been enqueued before the status update.</td><td>Restore the initial Task event and rerun the lifecycle test.</td></tr>
+          <tr><td>The stream ends with no complete answer</td><td>Inspect terminal status and whether an artifact was received.</td><td>Report incomplete_remote_task and reconcile by task ID. Do not treat a disconnected stream as success.</td></tr>
+          <tr><td>A local port is already occupied</td><td>Another process is using the fixed manual-demo port.</td><td>Use the ephemeral-port lab helper or choose a different explicit loopback port and update the advertised base URL.</td></tr>
+        </tbody>
+      </table></div>
+    </aside>
+    <div class="terminal" style="margin-top:0">
+      <div class="bar"><span class="switch">Switch to terminal · Recover</span><span class="file">only when you hit the symptom</span></div>
+      <div class="body">
+        <p class="rlabel"><b>An old tutorial's types or imports fail.</b> Names such as <code>A2AStarletteApplication</code>, <code>A2AClient</code> or <code>TextPart</code> come from older examples; the pinned SDK 1.1.2 has none of them.</p>
+        <details class="fold"><summary><span class="show">Show prompt</span><span class="hide">Hide prompt</span></summary><div class="prompt" id="r1"><span class="pfx">PROMPT ▸ </span>I am working on Lesson 07. The symptom is: An old tutorial's types or imports fail. Diagnostic focus: Check whether it targets A2A 0.3 rather than the pinned 1.1.2 SDK and 1.0 protocol. Recovery guidance: Use the repository's protobuf request types, factory API and generated routes. Restore the lock file before debugging application logic. Reproduce the issue, make the smallest necessary correction and rerun affected checks. Report the cause, changed files and observed outcome. Preserve security controls and acceptance criteria.</div></details>
+      <div><button class="copy" type="button" data-copy="r1">Copy prompt</button></div>
+        <p class="rlabel"><b>The server rejects a status event.</b> The SDK refuses a status update for a task it has not seen: enqueue the Task first.</p>
+        <details class="fold"><summary><span class="show">Show prompt</span><span class="hide">Hide prompt</span></summary><div class="prompt" id="r2"><span class="pfx">PROMPT ▸ </span>I am working on Lesson 07. The symptom is: The server rejects a status event. Diagnostic focus: A Task may not have been enqueued before the status update. Recovery guidance: Restore the initial Task event and rerun the lifecycle test. Reproduce the issue, make the smallest necessary correction and rerun affected checks. Report the cause, changed files and observed outcome. Preserve security controls and acceptance criteria.</div></details>
+      <div><button class="copy" type="button" data-copy="r2">Copy prompt</button></div>
+        <p class="rlabel"><b>The stream ends with no complete answer.</b> No <code>COMPLETED</code> status, or no artifact: report <code>incomplete_remote_task</code>, never success.</p>
+        <details class="fold"><summary><span class="show">Show prompt</span><span class="hide">Hide prompt</span></summary><div class="prompt" id="r3"><span class="pfx">PROMPT ▸ </span>I am working on Lesson 07. The symptom is: The stream ends with no complete answer. Diagnostic focus: Inspect terminal status and whether an artifact was received. Recovery guidance: Report incomplete_remote_task and reconcile by task ID. Do not treat a disconnected stream as success. Reproduce the issue, make the smallest necessary correction and rerun affected checks. Report the cause, changed files and observed outcome. Preserve security controls and acceptance criteria.</div></details>
+      <div><button class="copy" type="button" data-copy="r3">Copy prompt</button></div>
+        <p class="rlabel"><b>A local port is already occupied.</b> Something already listens on the port you chose for a manual run, such as 8010.</p>
+        <details class="fold"><summary><span class="show">Show prompt</span><span class="hide">Hide prompt</span></summary><div class="prompt" id="r4"><span class="pfx">PROMPT ▸ </span>I am working on Lesson 07. The symptom is: A local port is already occupied. Diagnostic focus: Another process is using the fixed manual-demo port. Recovery guidance: Use the ephemeral-port lab helper or choose a different explicit loopback port and update the advertised base URL. Reproduce the issue, make the smallest necessary correction and rerun affected checks. Report the cause, changed files and observed outcome. Preserve security controls and acceptance criteria.</div></details>
+      <div><button class="copy" type="button" data-copy="r4">Copy prompt</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="ch" id="summary">
+  <p class="eyebrow"><span>Summary</span></p>
+  <h2>How your platform changed, and what to try in the console</h2>
+  <div class="stack">
+    <p class="lede" style="margin-top:0">Everything below appears somewhere in the steps above; this is the whole lesson in one place, to check your project against before you close the session.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>In your project</th><th>What changed</th><th>Who wrote it</th></tr></thead>
+        <tbody>
+          <tr><td><code>agent_runtime/a2a_service.py</code> (new)</td><td><code>app</code>: the Agent Card, the bearer check on <code>/a2a</code> and <code>SpecialistExecutor</code>, the specialist's task lifecycle</td><td>you, in build steps 1 and 2</td></tr>
+          <tr><td><code>agent_runtime/a2a_client.py</code> (new)</td><td><code>RemoteSpecialist</code> and <code>cancel_slow_task</code></td><td>you, in build steps 3 and 4</td></tr>
+          <tr><td><code>course/local_service.py</code> (new)</td><td>starts a service on a free loopback port and stops it</td><td>given, with the check pack</td></tr>
+          <tr><td><code>tests/test_lesson07.py</code>, <code>course/labs/l07.py</code></td><td>the Lesson 07 checks and demonstration</td><td>given, with the check pack</td></tr>
+          <tr><td><code>course/__init__.py</code>, <code>AGENTS.md</code></td><td><code>LESSON = 7</code> and the Lesson 07 progress entry</td><td>the Verify prompt</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The loop, the tool boundary, retrieval, the harness, the durable store and the supervisor did not change: the specialist runs your Session 01 loop with your Session 02 tools and Session 03 retrieval, in its own process. The console shell did not change either. <b>The checks:</b> 31 passed, all on the mock.</p>
+    <div class="criteria">
+      <div><b>1 · Restart the platform</b>Sign in as <code>demo-astro</code>. Once Verify has raised <code>LESSON</code>, the Overview says checkpoint lesson-07 and its map marks "Remote agents over A2A" as built and "Registry and run lifecycle" as planned.</div>
+      <div><b>2 · Run INC-001 in Runs</b>Expect complete with <code>connection_pool_exhaustion</code>, citing <code>log-astro-001</code> and <code>rb-pool-v1</code>, 75 fixture tokens: the console still runs the single agent in its own process, and the specialist takes no part.</div>
+      <div><b>3 · Start the specialist and read its card</b>Ask your coding agent to run the specialist in the background on <code>http://127.0.0.1:8010</code>, then open <code>http://127.0.0.1:8010/.well-known/agent-card.json</code> in your browser: "Runbook specialist", the <code>runbooks</code> skill, <code>/a2a</code> over JSONRPC 1.0, streaming and a bearer scheme, with no sign-in.</div>
+      <div><b>4 · Knock without the token</b>Open <code>http://127.0.0.1:8010/a2a</code> in the same browser: <code>{"error":"unauthorized"}</code>, status 401. The card is public; the task endpoint is not. Ask your agent to stop the specialist when you are done.</div>
+    </div>
+    <p class="muted">Not in the console yet: the specialist, its card and its tasks. Session 08 registers the card in the platform's registry, pinned by its hash, and shows the remote call as a child of the team's run.</p>
+  </div>
+</section>
+
+<section class="ch" id="close">
+  <p class="eyebrow"><span>Close</span></p>
+  <h2>An agent you do not run, on terms you can check</h2>
+  <div class="stack">
+    <div class="criteria">
+      <div><b>A card, checked</b>the service says what it offers; your client refuses a card without the skill it needs.</div>
+      <div><b>A token, enforced</b>the card names the scheme; the middleware is what answers 401.</div>
+      <div><b>A task, followed</b>submitted, working, an artifact and one ending, read as events.</div>
+      <div><b>A cancel, by ID</b>a dropped connection stops nothing; the task ID is your handle.</div>
+    </div>
+    <div class="ask"><span class="label">After class</span><p class="q">Finish in your own project, in this order (<a href="#route">the route</a>)</p>
+      <ol class="steps"><li><a href="#prepare">Prepare the workspace</a> and <a href="#orient">add the check pack</a></li><li><a href="#step1">Build steps 1 to 4</a>, one at a time, reading each change</li><li><a href="#exercise">The exercise</a>, predicting each result first</li><li><a href="#verify">Verify and push</a>, then review the result</li></ol></div>
+    <aside class="instructor" aria-label="Instructor notes">
+      <p><b>SAY</b> Your platform can now exchange tasks and evidence with an independent agent service. Retain remote identifiers and explicit lifecycle checks. Next session we build the platform core: an agent registry that pins this specialist's card, a durable run API, and the registry and approval views of the console.</p>
+      <p><b>Discussion prompt</b> Which decision would change for a larger or more sensitive workload, and what additional evidence would you require before changing it? Tie the answer to the code, the task requirements and the acceptance checks.</p>
+    </aside>
+    <p class="say">A remote agent is reachable through its card and trustworthy only through your checks: the skill, the token, the tenant and how the task ended.</p>
+    <div class="ask"><span class="label">Next session</span><p class="q">Platform core, agent registry and console</p><p>The platform stops being a shell: an agent registry with versioned definitions, a durable run API, and the specialist's card pinned by its hash, so a changed card is refused. The console gains registry and approval views, and the team's runbooks work goes to the specialist as a child of the team's run.</p></div>
+  </div>
+</section>
+
+<footer>
+  <p>Course repository: <a href="https://github.com/maxvpavlov/ciklum-innovate-l3-2026">github.com/maxvpavlov/ciklum-innovate-l3-2026</a> · kit: <code>learner-kit/lessons/07</code> · all incident data are synthetic.</p>
+  <p>Further reading: <a href="https://a2a-protocol.org/latest/specification/">A2A protocol specification</a> · <a href="https://a2a-protocol.org/latest/topics/agent-discovery/">A2A Agent Discovery</a> · <a href="https://a2a-protocol.org/dev/sdk/python/api/index.html">A2A Python SDK documentation</a></p>
+</footer>
+</main>
+
+<script>
+(() => {
+  // Theme toggle (top left), added here so every page built from this one gets it. Until the viewer
+  // toggles it the page follows the system theme; a toggle sets data-theme on the root, which the colour
+  // tokens above honour, and is remembered for all the course pages on this site.
+  const themeRoot = document.documentElement;
+  const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const THEME_ICONS = {  // the icon shows the theme a click switches to
+    dark: ["M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"],
+    light: ["M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z", "M12 2v2", "M12 20v2", "M4.9 4.9l1.4 1.4", "M17.7 17.7l1.4 1.4",
+            "M2 12h2", "M20 12h2", "M4.9 19.1l1.4-1.4", "M17.7 6.3l1.4-1.4"],
+  };
+  const themeToggle = document.createElement("button");
+  themeToggle.type = "button"; themeToggle.className = "theme";
+  const shownTheme = () => themeRoot.dataset.theme || (systemDark.matches ? "dark" : "light");
+  const drawThemeToggle = () => {
+    const next = shownTheme() === "dark" ? "light" : "dark";
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true");
+    THEME_ICONS[next].forEach((d) => { const path = document.createElementNS(SVG_NS, "path"); path.setAttribute("d", d); svg.append(path); });
+    themeToggle.replaceChildren(svg);
+    themeToggle.title = `Switch to the ${next} theme`; themeToggle.setAttribute("aria-label", themeToggle.title);
+  };
+  themeToggle.addEventListener("click", () => {
+    const next = shownTheme() === "dark" ? "light" : "dark";
+    themeRoot.dataset.theme = next;
+    try { localStorage.setItem("lesson-theme", next); } catch (e) { /* storage unavailable */ }
+    drawThemeToggle();
+  });
+  systemDark.addEventListener("change", drawThemeToggle);
+  try {
+    const saved = localStorage.getItem("lesson-theme");
+    if (saved === "light" || saved === "dark") themeRoot.dataset.theme = saved;
+  } catch (e) { /* follow the system theme */ }
+  document.body.prepend(themeToggle);
+  drawThemeToggle();
+
+  // Copy buttons: copy the prompt text without the "PROMPT ▸" prefix.
+  document.querySelectorAll(".copy").forEach((button) => {
+    button.addEventListener("click", () => {
+      const block = document.getElementById(button.dataset.copy);
+      const text = [...block.childNodes].filter((n) => !(n.classList && n.classList.contains("pfx")))
+        .map((n) => n.textContent).join("").trim();
+      const label = button.textContent;
+      const done = () => { button.textContent = "Copied"; setTimeout(() => { button.textContent = label; }, 1600); };
+      const select = () => {
+        const fold = block.closest("details"); if (fold) fold.open = true;
+        const range = document.createRange(); range.selectNodeContents(block);
+        const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+        button.textContent = "Selected · press Ctrl+C";
+      };
+      try { navigator.clipboard.writeText(text).then(done, select); } catch (e) { select(); }
+    });
+  });
+
+  // N / P jump between sections; V switches between Present and Read (or Instructor).
+  const stops = [...document.querySelectorAll("#start, section.ch, .terminal[id]")];
+  const current = () => {
+    const y = window.scrollY + window.innerHeight * 0.25;
+    let index = 0;
+    stops.forEach((el, i) => { if (el.getBoundingClientRect().top + window.scrollY <= y) index = i; });
+    return index;
+  };
+  document.addEventListener("keydown", (event) => {
+    if (event.target.closest("input, textarea, [contenteditable]") || event.metaKey || event.ctrlKey || event.altKey) return;
+    const key = event.key.toLowerCase();
+    if (key === "v") { setView(document.body.classList.contains("present") ? (instructorAllowed ? "instructor" : "read") : "present"); event.preventDefault(); return; }
+    if (key !== "n" && key !== "p") return;
+    const next = Math.max(0, Math.min(stops.length - 1, current() + (key === "n" ? 1 : -1)));
+    stops[next].scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    event.preventDefault();
+  });
+
+  // Read / Present toggle, plus Instructor when the page is opened with ?instructor. The parameter is not a
+  // secret, since the repository is public: it only keeps the facilitator's notes (.instructor) out of the
+  // learners' views. Without it no Instructor button exists and Instructor is never selected.
+  const instructorAllowed = new URLSearchParams(location.search).has("instructor");
+  if (instructorAllowed) {
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.view = "instructor"; b.setAttribute("aria-pressed", "false"); b.textContent = "Instructor";
+    document.querySelector(".view").append(b);
+  }
+  const buttons = [...document.querySelectorAll(".view button")];
+  const viewKey = instructorAllowed ? "lesson-view-instructor" : "lesson-view";
+  const setView = (view, keepPlace = true) => {
+    if (view === "instructor" && !instructorAllowed) view = "read";
+    const anchor = stops[current()];
+    document.body.classList.toggle("present", view === "present");
+    document.body.classList.toggle("instructor-view", view === "instructor");
+    buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
+    // In Instructor view every "Ask the room" answer is already open; leaving it folds them again.
+    document.querySelectorAll(".ask details, details.askgroup").forEach((d) => { d.open = view === "instructor"; });
+    if (keepPlace) anchor.scrollIntoView({ block: "start" });
+    try { localStorage.setItem(viewKey, view); } catch (e) { /* storage unavailable */ }
+  };
+  buttons.forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+  let startView = instructorAllowed ? "instructor" : "read";
+  try {
+    const saved = localStorage.getItem(viewKey);
+    if (saved === "read" || saved === "present" || (saved === "instructor" && instructorAllowed)) startView = saved;
+  } catch (e) { /* default view */ }
+  if (startView !== "read") setView(startView, false);
+})();
+</script>

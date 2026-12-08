@@ -460,6 +460,74 @@ SESSIONS = {
         ],
         "next": "Session 07: A2A across independent agent services",
     },
+    7: {
+        "full_page": "07-a2a-remote-agents.html",
+        "fold": True,
+        "title": "A2A across independent agent services",
+        "goal": "By the end your platform can call an agent it does not run: a runbook specialist in a service of its own, "
+                "found by its Agent Card, reached over HTTP with a bearer token, followed as a stream of task events and "
+                "cancelled by its task ID, while your client still checks the tenant, the skill and how the task ended. "
+                "Run the prompts in this order, in your coding agent started in ~/agentic-course, and read each result "
+                "before you paste the next one.",
+        "facts": ["<b>9 prompts</b> in order", "ends at <b>31 passed</b> · <code>LESSON = 7</code>",
+                  "offline · a real local HTTP service"],
+        "outcomes": [("A card, checked", "the service says what it offers; your client refuses a card without the skill it needs."),
+                     ("A token, enforced", "the card names the scheme; the middleware is what answers 401."),
+                     ("A task, followed", "submitted, working, an artifact and one ending, read as events."),
+                     ("A cancel, by ID", "a dropped connection stops nothing; the task ID is your handle.")],
+        "steps": [
+            ("Prepare the workspace", "Prepare", "confirms lesson-06 · refreshes the course copy",
+             "Opens your project, reads its AGENTS.md, confirms your Session 06 work still passes and updates your "
+             "read-only copy of the course repository, which now holds the Session 07 kit. Your project is not changed.",
+             "your project at the lesson-06 checkpoint with <b>29 passed</b>, and the course copy moved to the latest "
+             "commit with the Lesson 07 kit: <code>given/course/local_service.py</code> and the checks."),
+            ("Add the check pack", "Add the check pack", "the checks and the launcher · no code yet",
+             "Copies the Session 07 checks and the given service launcher into your project and lists the interfaces "
+             "they expect, including the <code>app</code> the lab starts as a separate service.",
+             "this time the test file imports: <b>29 passed, 2 failed</b>, both Lesson 07 checks, until "
+             "<code>agent_runtime/a2a_client.py</code> exists."),
+            ("Build step 1", "The card and the token", "new · agent_runtime/a2a_service.py",
+             "Publishes the specialist's Agent Card at its well-known address and guards the task endpoint with the "
+             "bearer token.",
+             "the card read without a token, naming the <code>runbooks</code> skill, <code>/a2a</code> over JSON-RPC "
+             "1.0, streaming and a bearer scheme; 401 without the token; still 29 passed, 2 failed."),
+            ("Build step 2", "The task's life", "agent_runtime/a2a_service.py · SpecialistExecutor",
+             "Runs the specialist's own agent loop with only <code>runbook_search</code> and reports the task as "
+             "events: the task, working, the evidence artifact and one ending.",
+             "four events for INC-001: <code>SUBMITTED</code>, <code>WORKING</code>, the <code>runbook-evidence</code> "
+             "artifact and <code>COMPLETED</code>; a failed run with no artifact; still 29 passed, 2 failed."),
+            ("Build step 3", "The client adapter", "new · agent_runtime/a2a_client.py · RemoteSpecialist",
+             "Checks the tenant before any request, discovers the card and its skill, reads the stream and accepts only "
+             "a finished task with its evidence.",
+             "the answer citing <code>rb-pool-v1</code>; <code>specialist_tenant_mismatch</code>, "
+             "<code>unsupported_capability</code> and <code>incomplete_remote_task</code> shown; <b>30 passed, 1 failed</b>."),
+            ("Build step 4", "Cancel, and the full demo", "agent_runtime/a2a_client.py · cancel_slow_task",
+             "Cancels a slow remote task by its ID and runs the whole demonstration over real local HTTP through the "
+             "given launcher.",
+             "<code>TASK_STATE_CANCELED</code>, four stream events, 401 without the token; <b>31 passed</b>."),
+            ("Learner exercise", "Break the remote call on purpose", "a throwaway script · the service on its own port",
+             "Predicts, then runs: no token, a card without the skill, a slow task cancelled, and a stream that ends "
+             "early, telling each kind of failure apart.",
+             "401, unsupported_capability, TASK_STATE_CANCELED and incomplete_remote_task, each explained; the "
+             "service stopped afterwards."),
+            ("Verify the checkpoint", "Verify and push", "LESSON = 7 · commit · push",
+             "Runs the full suite and the Session 07 demo unchanged on the offline mock, raises the checkpoint to 7 "
+             "only if the capability is there, and pushes your work. This is the evidence, not the agent's summary.",
+             "<b>31 passed</b>, <code>LESSON = 7</code>, a Lesson 07 entry in <code>AGENTS.md</code> and your work on "
+             "gitlab.ciklum.net."),
+            ("Review the result", "Review", "no changes",
+             "Walks through what you built against the completion criteria and points out the design choices the "
+             "checks do not force.",
+             "A review you can discuss in the next session."),
+        ],
+        "recover": [
+            ("Recover when an old tutorial's types or imports fail", "When the code uses names the pinned A2A SDK does not have."),
+            ("Recover when the server rejects a status event", "When the service refuses a status update."),
+            ("Recover when the stream ends with no complete answer", "When the stream stops before COMPLETED or without an artifact."),
+            ("Recover when a local port is already occupied", "When the specialist cannot start on the port you chose."),
+        ],
+        "next": "Session 08: Platform core, agent registry and console",
+    },
 }
 
 

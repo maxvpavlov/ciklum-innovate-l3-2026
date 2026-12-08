@@ -60,7 +60,8 @@ def page_for(n):
 def visible_text(page):
     text = re.sub(r"<(script|style)\b.*?</\1>", " ", page, flags=re.S)
     text = re.sub(r"<[^>]+>", " ", text)
-    return html.unescape(text)
+    # A URL shown on the page (http://127.0.0.1:8010/.well-known/agent-card.json) is not a project file.
+    return re.sub(r"https?://\S+", " ", html.unescape(text))
 
 
 def check(n):
