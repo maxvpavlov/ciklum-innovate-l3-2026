@@ -2,3 +2,5 @@
 # Office lock files
 ~$*
 __pycache__/
+# Personal Claude Code memory: imports AUTHORING.md in an authoring checkout
+CLAUDE.local.md
