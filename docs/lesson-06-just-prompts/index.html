@@ -189,6 +189,58 @@ svg .done { fill: var(--sheet); stroke: var(--tool); stroke-width: 2; }
 svg .donetxt { fill: var(--tool); font-size: 15px; font-weight: 600; }
 svg .frame { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 5; }
 
+/* Session 06, two kinds of team: windows, the host app's channel and the application's gate */
+svg .winbody { fill: var(--sheet); }
+svg .winbar { fill: var(--paper); }
+svg .runbar { fill: var(--paper); }
+svg .winrule { stroke: var(--rule); stroke-width: 1.2; fill: none; }
+svg .winframe { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+svg .winframe.stopped { stroke-dasharray: 7 5; stroke: var(--muted); }
+svg .windot { fill: var(--rule); }
+svg .wintitle { font-size: 12px; font-weight: 600; fill: var(--muted); }
+svg .runframe { fill: none; stroke: var(--model); stroke-width: 2; }
+svg .childframe { fill: none; stroke: var(--tool); stroke-width: 2.5; }
+svg .gauge { fill: var(--paper); stroke: var(--rule); stroke-width: 1; }
+svg .gaugefill { fill: var(--model); opacity: .55; }
+svg .allowfill { fill: var(--signal); opacity: .8; }
+svg .tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; fill: var(--muted); }
+svg .chantag { fill: var(--model); }
+svg .apptag { fill: var(--signal); }
+svg .modeltxt { font-size: 12px; font-weight: 600; fill: var(--model); }
+svg .tooltxt { font-size: 12px; font-weight: 600; fill: var(--tool); }
+svg .inktxt { font-size: 12px; font-weight: 600; fill: var(--ink); }
+svg .modelpath { stroke: var(--model); fill: none; stroke-width: 1.8; }
+svg .modelhead { fill: var(--model); }
+svg .errhead { fill: var(--signal); }
+svg .person { fill: none; stroke: var(--ink); stroke-width: 1.8; }
+svg .bus { fill: var(--paper); stroke: var(--model); stroke-width: 1.5; }
+svg .chan { fill: none; stroke: var(--model); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 1 9;
+  animation: chanflow 1.4s linear infinite; }
+svg .chan.rev { animation-direction: reverse; }
+@keyframes chanflow { to { stroke-dashoffset: -20; } }
+@media (prefers-reduced-motion: reduce) { svg .chan { animation: none; } }
+svg .env { fill: var(--sheet); stroke: var(--model); stroke-width: 1.6; }
+svg .envflap { fill: none; stroke: var(--model); stroke-width: 1.6; }
+svg .envstop { fill: var(--sheet); stroke: var(--signal); stroke-width: 1.6; }
+svg .envstopflap { fill: none; stroke: var(--signal); stroke-width: 1.6; }
+svg .bolt { fill: var(--model); }
+svg .stopsig { fill: var(--signal); }
+svg .ticket { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.6; }
+svg .tear { stroke: var(--rule); stroke-width: 1.5; stroke-dasharray: 3 4; fill: none; }
+svg .gate { fill: var(--signal-soft); stroke: var(--signal); stroke-width: 2.5; }
+svg .station { fill: var(--sheet); stroke: var(--signal); stroke-width: 2; }
+svg .stationnum { font-size: 12px; font-weight: 700; fill: var(--signal); }
+svg .chev { fill: none; stroke: var(--signal); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+svg .applink { fill: none; stroke: var(--signal); stroke-width: 1.8; stroke-dasharray: 4 4; }
+svg .resv { fill: var(--signal-soft); stroke: var(--signal); stroke-width: 1.5; }
+svg .freebud { fill: var(--paper); stroke: var(--rule); stroke-width: 1.5; }
+svg .segtxt { font-size: 11px; font-weight: 600; fill: var(--signal); }
+svg .segtxt.free { fill: var(--muted); }
+svg .lockbody { fill: var(--tool); }
+svg .lockshackle { fill: none; stroke: var(--tool); stroke-width: 1.8; }
+svg .clock { fill: var(--sheet); stroke: var(--signal); stroke-width: 2.2; }
+svg .hand { stroke: var(--signal); stroke-width: 2; stroke-linecap: round; fill: none; }
+
 /* Comparison */
 .compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
 .compare > div { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 20px; display: grid; gap: 10px; align-content: start; }
@@ -400,7 +452,7 @@ footer { padding-block: 40px 80px; border-top: 1px solid var(--rule); color: var
     <div class="bar"><span class="switch">Prompt 7 of 9 · Break the coordination on purpose</span><span class="file">a throwaway script</span></div>
     <div class="body">
       <p class="goal">Predicts, then runs: one agent allowed, a child above its parent's tools, a reused task ID, a slow worker, a failed predecessor and a stale reply, and compares the team, sequential and parallel, with one agent that has both read tools.</p>
-      <details class="fold"><summary><span class="show">Show prompt</span><span class="hide">Hide prompt</span></summary><div class="prompt" id="s6-text"><span class="pfx">PROMPT ▸ </span>Help me carry out the Lesson 06 learner exercise in my existing project: Reduce max_agents to one, request a log worker from a parent with only runbook access, and reuse a task ID with a changed objective. Then schedule two independent tasks and one task that depends on the first, once with the first failing and once with the second too slow for the deadline, and submit a stale reply. Explain each result, then compare the two-worker run, sequential and parallel, with the single-agent baseline: one run_agent investigation of INC-001 with both read tools and the same injected latency, by answer, evidence, model calls, fixture tokens and elapsed time. First state the expected outcomes, then run the experiment in a throwaway script outside tests/, or from a clean Git state you can restore. Show the observed results and explain any discrepancy. Keep the original acceptance criteria and restore temporary experiments when finished.</div><div class="expect"><span class="pfx">EXPECT ▸ </span>insufficient_evidence, child_privilege_escalation, task_id_conflict, blocked, partial, ValueError; 170 fixture tokens and 6 model calls against 75 and 3, faster only in parallel.</div></details>
+      <details class="fold"><summary><span class="show">Show prompt</span><span class="hide">Hide prompt</span></summary><div class="prompt" id="s6-text"><span class="pfx">PROMPT ▸ </span>Help me carry out the Lesson 06 learner exercise in my existing project: Reduce max_agents to one, request a log worker from a parent with only runbook access, and reuse a task ID with a changed objective. Then schedule two independent tasks and one task that depends on the first, once with the first failing and once with the second too slow for the deadline, and submit a stale reply. Explain each result, then compare the two-worker run, sequential and parallel, with the single-agent baseline: one run_agent investigation of INC-001 with both read tools and the same injected latency, by answer, evidence, model calls, fixture tokens and elapsed time. First state the expected outcomes, then run the experiment in a throwaway script outside tests/, or from a clean Git state you can restore. Show the observed results and explain any discrepancy. Keep the original acceptance criteria and restore temporary experiments when finished.</div><div class="expect"><span class="pfx">EXPECT ▸ </span>insufficient_evidence, child_privilege_escalation, task_id_conflict, blocked, partial, ValueError; 170 fixture tokens and 6 model calls against 75 and 3, faster only in parallel and only while the supervisor's own calls cost nothing.</div></details>
       <div><button class="copy" type="button" data-copy="s6-text">Copy prompt</button></div>
     </div>
   </div>

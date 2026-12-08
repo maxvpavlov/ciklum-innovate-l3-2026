@@ -159,7 +159,7 @@ Key message — the one thing participants should remember from this section.
 
 Contracts and scoped children
 
-**Key concepts:** the supervisor's model has one tool, delegate, and may propose only a task ID, a role (logs or runbooks) and an objective of at most 500 characters. The application validates the contract, maps the role to a fixed tool, refuses a child that would hold a tool its parent lacks, reuses the result of an identical contract and refuses a changed objective under the same task ID. Each child is an ordinary run: a new run ID, the parent's run ID as parent_id, only its role's tool, no approvals and its own messages.
+**Key concepts:** the supervisor's model has one tool, delegate, and may propose only a task ID, a role (logs or runbooks) and an objective of bounded length (500 characters in the reference). The application validates the contract, maps the role to a fixed tool, refuses a child that would hold a tool its parent lacks, reuses the result of an identical contract and refuses a changed objective under the same task ID. Each child is an ordinary run: a new run ID, the parent's run ID as parent_id, only its role's tool, no approvals and its own messages.
 
 **Common misconceptions:** a subagent is a differently worded prompt in the same transcript; the model can grant a child the tools it needs; a child inherits the parent's approvals.
 
@@ -220,7 +220,7 @@ For each activity include: Purpose • Instructions • Time • Expected outcom
 
 **3. Guided build: the four build steps.** Purpose: learners build the team in their own project. Instructions: for each step the instructor explains it and runs the prompt; learners run the same prompt and compare the agent's change and the checks with the excerpt on the session page, then answer the page's 'Read your code' questions. Time: 45 min. Expected outcome: delegate, the shared budget, the scheduler with the batch hook, and reply and review checks, with the Lesson 06 checks passing. Debrief: where in your code is a child's authority decided?
 
-**4. Case study: is a team worth it?** Purpose: judge multi-agent designs by evidence. Instructions: compare the single agent (3 model calls, 75 fixture tokens) with the team (6 calls, 170 tokens) on the same INC-001 answer, and the sequential and parallel timings. Time: 5 min. Expected outcome: the team costs more and buys time only; worth it when work truly splits or isolation matters. Debrief: the Session 04 harness is how you would show it.
+**4. Case study: is a team worth it?** Purpose: judge multi-agent designs by evidence. Instructions: compare the single agent (3 model calls, 75 fixture tokens) with the team (6 calls, 170 tokens) on the same INC-001 answer, and the sequential and parallel timings. Time: 5 min. Expected outcome: the team costs more and buys only the children's time: with the supervisor's calls slowed too, the single agent is faster (about 64 ms against 88 at 20 ms a call). A team is worth it when work truly splits or isolation matters. On INC-003 the given planner even answers complete with connection_pool_exhaustion where the single agent rightly says insufficient_evidence. Debrief: the Session 04 harness is how you would show it.
 
 **5. Hands-on: break the coordination on purpose.** Purpose: prove each check. Instructions: predict, then run in a throwaway script: max_agents 1; a logs child for a runbook-only parent; a reused task ID with a changed objective; a slow worker past the deadline; a failed predecessor; a stale reply. Time: 25 min. Expected outcome: insufficient_evidence, child_privilege_escalation, task_id_conflict, partial with the slow item cancelled, blocked, ValueError. Debrief: which of these could a prompt have prevented?
 
@@ -402,7 +402,7 @@ Provide examples that can stand on their own in e-learning. Include enough conte
 
 **Example 2: a child above its parent.** A parent allowed only runbook_search asks for a logs child. The role maps to log_lookup, which the parent does not hold, so delegate refuses it as child_privilege_escalation: the parent's tools are the ceiling.
 
-**Example 3: a reply that arrives late.** A request for the report at version 1 is answered twice: once with version 2, accepted, and later again with version 2 for an earlier correlation ID. The second fails as mismatched_reply, so it cannot overwrite the accepted evidence.
+**Example 3: a reply that arrives late.** A request for the report at version 1 is answered twice: once with version 2, accepted, and later again with version 2 for an earlier correlation ID. The second fails with a ValueError (mismatched_reply in the reference), so it cannot overwrite the accepted evidence.
 
 ### 7.4 Knowledge Check
 
@@ -510,7 +510,7 @@ List terminology that must be used consistently.
 
 • Supervisor: an agent whose only tool is delegate; its run is the parent of every child it starts.
 
-• Delegation contract: task_id, role (logs or runbooks) and an objective of at most 500 characters.
+• Delegation contract: task_id, role (logs or runbooks) and an objective of bounded length (500 characters in the reference).
 
 • Child run: an ordinary run_agent with a new run ID, parent_id set to the supervisor's run ID, only its role's tool, no approvals and its own messages; it never gets delegate.
 
