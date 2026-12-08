@@ -184,6 +184,13 @@ def interfaces(n, given_names):
                 for alias in node.names:
                     if (node.module, alias.name) not in given_names:
                         found.setdefault(node.module, set()).add(alias.name)
+            # An app the checks start as a service, named as "module:attribute" (for uvicorn), is an
+            # interface too: Lesson 07's lab launches agent_runtime.a2a_service:app without importing it.
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                match = re.fullmatch(r"([A-Za-z_][\w.]*):([A-Za-z_]\w*)", node.value)
+                if match and match.group(1).split(".")[0] in PACKAGES and match.group(1) != "course" \
+                        and (match.group(1), match.group(2)) not in given_names:
+                    found.setdefault(match.group(1), set()).add(match.group(2))
     return {m: sorted(v) for m, v in sorted(found.items())}
 
 

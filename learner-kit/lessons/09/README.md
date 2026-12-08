@@ -30,6 +30,7 @@ The checks import these names from your packages. Read the tests to see
 how each one is called and what it must return.
 
 - `agent_runtime.a2a_client`: `RemoteSpecialist`, `cancel_slow_task`
+- `agent_runtime.a2a_service`: `app`
 - `agent_runtime.context`: `EvidenceStore`, `context_tools`, `retrieve`, `select_context`
 - `agent_runtime.coordination`: `Envelope`, `WorkItem`, `accept_reply`, `bounded_review`, `schedule`
 - `agent_runtime.core`: `ApprovalRequired`, `Context`, `Limits`, `Reply`, `Run`, `run_agent`
