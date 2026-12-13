@@ -500,16 +500,19 @@ SESSIONS = {
              "still completes the task; still 29 passed, 2 failed."),
             ("Build step 3", "The client adapter", "new · agent_runtime/a2a_client.py · RemoteSpecialist",
              "Checks the tenant before any request, discovers the card and its skill, reads the stream and accepts only "
-             "a finished task with its evidence. A stream that ends early, times out or drops becomes one named error "
-             "that keeps the remote task ID; no check breaks a stream, so read your adapter for it.",
+             "a finished task with its evidence. A card that cannot be fetched gets a name of its own, and a stream "
+             "that ends early, times out or drops becomes one named error that keeps the remote task ID; no check "
+             "covers either, so read your adapter for them.",
              "the answer citing <code>rb-pool-v1</code>; a wrong tenant refused with a <code>PermissionError</code> "
-             "naming <code>tenant_mismatch</code>, a missing skill refused and an incomplete stream named, with its "
-             "task ID, by names of your choosing; <b>30 passed, 1 failed</b>."),
+             "naming <code>tenant_mismatch</code>, a missing skill refused, an unreachable card named and an "
+             "incomplete stream named with its task ID, by names of your choosing; <b>30 passed, 1 failed</b>."),
             ("Build step 4", "Cancel, and the full demo", "agent_runtime/a2a_client.py · cancel_slow_task",
              "Cancels a slow remote task by its ID and runs the whole demonstration over real local HTTP through the "
-             "given launcher, from the Lesson 07 tests; the Verify prompt raises <code>LESSON</code>.",
+             "given launcher, from the Lesson 07 tests; the Verify prompt raises <code>LESSON</code>. Any call that "
+             "takes a caller's context checks its tenant, cancellation included.",
              "<code>TASK_STATE_CANCELED</code>, four stream events, 401 without the token; <b>31 passed</b>, "
-             "<code>LESSON</code> still 6."),
+             "<code>LESSON</code> still 6; and who else could cancel the task by its ID: anyone holding the shared "
+             "credential."),
             ("Learner exercise", "Break the remote call on purpose", "a throwaway script · the service on its own port, on the mock",
              "Predicts, then runs: no token, a card without the skill, a slow task cancelled, and a stream cut short "
              "by a client timeout, telling each kind of failure apart.",

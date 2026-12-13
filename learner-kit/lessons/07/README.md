@@ -64,19 +64,22 @@ The checks also rely on these, beyond the imported names:
   otherwise it returns a dict with the remote `answer` and `events`, the streamed events (at least
   three); for INC-001 the answer's `cause` is `connection_pool_exhaustion`;
 - `cancel_slow_task(url)`: starts a deliberately slow task, cancels it by its task ID and returns
-  the final state's name, `TASK_STATE_CANCELED`;
+  the final state's name, `TASK_STATE_CANCELED`. It takes no caller context, so keep it callable
+  with the URL alone; the service accepts a cancel by task ID from anyone who holds the credential;
 - the demo passes no credential to `RemoteSpecialist` or `cancel_slow_task`, so both use the
   service's local teaching credential by default.
 
-Your choice, and not checked: the codes for a card without the skill and for a stream that ends
-without completion, the artifact's name and the body of the 401 response. Give each failure a
-name of its own.
+Your choice, and not checked: the codes for a card without the skill, for a card that cannot be
+fetched and for a stream that ends without completion, the artifact's name and the body of the 401
+response. Give each failure a name of its own.
 
-Asked for by build step 3, and not checked: a stream that stops before a terminal state, whether it
+Asked for by build steps 3 and 4, and not checked: a card that cannot be fetched or read raises
+your named error before any task is sent; a stream that stops before a terminal state, whether it
 ends early, times out or loses its connection, raises your named error with the remote task ID,
-never an answer or the HTTP library's own exception. No check breaks a stream, so all the checks
-pass without it; read your adapter for it. Run the specialist on the offline mock provider: the
-Groq key belongs to the platform process only.
+never an answer or the HTTP library's own exception; and any call that takes a caller's context,
+cancellation included, checks its tenant as `investigate` does. No check covers these, so all the
+checks pass without them; read your adapter for them. Run the specialist on the offline mock
+provider: the Groq key belongs to the platform process only.
 
 Along the way: this lesson's test file imports from the start, but both its checks fail until
 `agent_runtime/a2a_client.py` exists (29 passed, 2 failed). The tenant check passes after build
