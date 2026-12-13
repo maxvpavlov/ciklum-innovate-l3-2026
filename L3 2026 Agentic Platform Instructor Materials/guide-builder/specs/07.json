@@ -38,9 +38,9 @@
     },
     {
       "title": "Normalize the remote result into the platform",
-      "say": "The client verifies the tenant boundary before making a request, resolves the card and checks the runbooks skill. It then consumes StreamResponse events, collecting the evidence artifact and terminal status. Only a completed task with an artifact becomes a successful platform result. This adapter keeps transport-specific protobuf objects out of the rest of our incident code. Show the normalized answer, source IDs and remote run ID. Only one refusal's name is checked, a PermissionError matching tenant_mismatch; the other codes, the artifact's name and the 401 body are each learner's to choose, so compare their names, not the reference's. From Session 08 the platform records this call as a child of the team run; A2A itself provides neither that scheduler nor that trace.",
+      "say": "The client verifies the tenant boundary before making a request, resolves the card and checks the runbooks skill. It then consumes StreamResponse events, collecting the evidence artifact and terminal status. Only a completed task with an artifact becomes a successful platform result. This adapter keeps transport-specific protobuf objects out of the rest of our incident code. Show the normalized answer, source IDs and remote run ID. Only one refusal's name is checked, a PermissionError matching tenant_mismatch; the other codes, the artifact's name and the 401 body are each learner's to choose, so compare their names, not the reference's. From Session 08 the platform records this call as a child of the team run; A2A itself provides neither that scheduler nor that trace. This prompt asks for more than the reference does. The reference names only a stream that ends early: a timeout or a dropped connection reaches its caller as the SDK's own error, without the task ID, and no check breaks a stream, so review the learner's adapter against the prompt, not the excerpt. The reference client also waits only 10 seconds between events, while the specialist sends none as its model works and allows each model request 15 seconds. Keep the specialist on the mock provider: the Groq key belongs to the platform process alone.",
       "file": "agent_runtime/a2a_client.py",
-      "prompt": "Implement the platform-facing RemoteSpecialist adapter in agent_runtime/a2a_client.py. Check the allowed tenant, discover the runbooks skill on the card, consume streamed artifacts and status, and normalize a completed result into the platform contract. Reject an incomplete stream. Show the evidence and remote run identifier, and explain what must be retained for later reconciliation.",
+      "prompt": "Implement the platform-facing RemoteSpecialist adapter in agent_runtime/a2a_client.py. Check the allowed tenant, discover the runbooks skill on the card, consume streamed artifacts and status, and normalize a completed result into the platform contract. Treat a stream that stops before a terminal state as incomplete, whether it ends early, times out or loses its connection: raise one named error that carries the remote task ID, instead of an answer or the HTTP library's own exception. Show the evidence and remote run identifier, and explain what must be retained for later reconciliation.",
       "excerpt": {
         "start": 26,
         "end": 46
@@ -63,7 +63,7 @@
       "answer": "Not necessarily. Reconcile the remote task state using its identifier and issue cancellation when required."
     }
   ],
-  "exercise": "Run the local service separately, fetch its Agent Card and call the client adapter. Try a missing bearer credential, an unsupported skill declaration and a deliberately slow task. Record the distinction between authentication failure, capability mismatch, incomplete streaming and confirmed cancellation.",
+  "exercise": "Run the local service separately on the offline mock provider, without the Groq key, fetch its Agent Card and call the client adapter. Try a missing bearer credential, an unsupported skill declaration, a deliberately slow task and a stream cut short by a client timeout shorter than the slow task. Record the distinction between authentication failure, capability mismatch, incomplete streaming and confirmed cancellation.",
   "expected_json": {
     "protocol": "A2A 1.0 JSON-RPC",
     "answer": {
@@ -100,8 +100,8 @@
     },
     {
       "heading": "The stream ends with no complete answer",
-      "diagnostic": "Inspect terminal status and whether an artifact was received.",
-      "recovery": "Raise a named error instead of returning an answer, and reconcile by task ID. Do not treat a disconnected stream as success."
+      "diagnostic": "Inspect terminal status, whether an artifact was received, and what the adapter raises when the stream times out or its connection drops.",
+      "recovery": "Raise one named error that carries the task ID instead of returning an answer or letting the HTTP library's exception through, and reconcile by task ID. Do not treat a disconnected stream as success."
     },
     {
       "heading": "A local port is already occupied",
@@ -114,7 +114,9 @@
     "Decide which Agent Card fields a registry should pin, and what review should happen before a changed card is trusted again.",
     "Design a persistent task store and a per-caller service credential for the specialist without changing the platform-facing adapter contract."
   ],
-  "verification_scope": ["@tested", "@not_tested", "@local_effects"],
+  "verification_scope": ["@tested", "@not_tested",
+    "No check breaks a stream: what the adapter raises when a stream ends early, times out or loses its connection is reviewed in the learner's code, not tested, and the reference adapter names only the early end. The specialist runs on the offline mock provider; a live model inside it was not tested.",
+    "@local_effects"],
   "close_say": "Your platform can now exchange tasks and evidence with an independent agent service. Retain remote identifiers and explicit lifecycle checks. Next session we build the platform core: an agent registry that pins this specialist's card, a durable run API, and the registry and approval views of the console.",
   "references": [
     {

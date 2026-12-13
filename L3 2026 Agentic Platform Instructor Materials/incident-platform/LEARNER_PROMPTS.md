@@ -390,7 +390,7 @@ Course kit: learner-kit/lessons/07. Instructor answer key: lesson-06 to lesson-0
 
 ### Build step 3
 
-> For Lesson 07, continue in my learner project. Implement the platform-facing RemoteSpecialist adapter in agent_runtime/a2a_client.py. Check the allowed tenant, discover the runbooks skill on the card, consume streamed artifacts and status, and normalize a completed result into the platform contract. Reject an incomplete stream. Show the evidence and remote run identifier, and explain what must be retained for later reconciliation. Build to the interfaces the Lesson 07 check pack uses, and do not edit the check pack or the given files. Preserve earlier behaviour, run relevant checks and show the change and observed evidence. Stop at this step.
+> For Lesson 07, continue in my learner project. Implement the platform-facing RemoteSpecialist adapter in agent_runtime/a2a_client.py. Check the allowed tenant, discover the runbooks skill on the card, consume streamed artifacts and status, and normalize a completed result into the platform contract. Treat a stream that stops before a terminal state as incomplete, whether it ends early, times out or loses its connection: raise one named error that carries the remote task ID, instead of an answer or the HTTP library's own exception. Show the evidence and remote run identifier, and explain what must be retained for later reconciliation. Build to the interfaces the Lesson 07 check pack uses, and do not edit the check pack or the given files. Preserve earlier behaviour, run relevant checks and show the change and observed evidence. Stop at this step.
 
 ### Build step 4
 
@@ -398,7 +398,7 @@ Course kit: learner-kit/lessons/07. Instructor answer key: lesson-06 to lesson-0
 
 ### Learner exercise
 
-> Help me carry out the Lesson 07 learner exercise in my existing project: Run the local service separately, fetch its Agent Card and call the client adapter. Try a missing bearer credential, an unsupported skill declaration and a deliberately slow task. Record the distinction between authentication failure, capability mismatch, incomplete streaming and confirmed cancellation. First state the expected outcomes, then run the experiment in a throwaway script outside tests/, or from a clean Git state you can restore. Show the observed results and explain any discrepancy. Keep the original acceptance criteria and restore temporary experiments when finished.
+> Help me carry out the Lesson 07 learner exercise in my existing project: Run the local service separately on the offline mock provider, without the Groq key, fetch its Agent Card and call the client adapter. Try a missing bearer credential, an unsupported skill declaration, a deliberately slow task and a stream cut short by a client timeout shorter than the slow task. Record the distinction between authentication failure, capability mismatch, incomplete streaming and confirmed cancellation. First state the expected outcomes, then run the experiment in a throwaway script outside tests/, or from a clean Git state you can restore. Show the observed results and explain any discrepancy. Keep the original acceptance criteria and restore temporary experiments when finished.
 
 ### Verify the checkpoint
 
@@ -418,7 +418,7 @@ Course kit: learner-kit/lessons/07. Instructor answer key: lesson-06 to lesson-0
 
 ### Recover when the stream ends with no complete answer
 
-> I am working on Lesson 07. The symptom is: The stream ends with no complete answer. Diagnostic focus: Inspect terminal status and whether an artifact was received. Recovery guidance: Raise a named error instead of returning an answer, and reconcile by task ID. Do not treat a disconnected stream as success. Reproduce the issue, make the smallest necessary correction and rerun affected checks. Report the cause, changed files and observed outcome. Preserve security controls and acceptance criteria.
+> I am working on Lesson 07. The symptom is: The stream ends with no complete answer. Diagnostic focus: Inspect terminal status, whether an artifact was received, and what the adapter raises when the stream times out or its connection drops. Recovery guidance: Raise one named error that carries the task ID instead of returning an answer or letting the HTTP library's exception through, and reconcile by task ID. Do not treat a disconnected stream as success. Reproduce the issue, make the smallest necessary correction and rerun affected checks. Report the cause, changed files and observed outcome. Preserve security controls and acceptance criteria.
 
 ### Recover when a local port is already occupied
 

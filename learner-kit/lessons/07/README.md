@@ -72,6 +72,12 @@ Your choice, and not checked: the codes for a card without the skill and for a s
 without completion, the artifact's name and the body of the 401 response. Give each failure a
 name of its own.
 
+Asked for by build step 3, and not checked: a stream that stops before a terminal state, whether it
+ends early, times out or loses its connection, raises your named error with the remote task ID,
+never an answer or the HTTP library's own exception. No check breaks a stream, so all the checks
+pass without it; read your adapter for it. Run the specialist on the offline mock provider: the
+Groq key belongs to the platform process only.
+
 Along the way: this lesson's test file imports from the start, but both its checks fail until
 `agent_runtime/a2a_client.py` exists (29 passed, 2 failed). The tenant check passes after build
 step 3 (30 passed) and the demonstration after build step 4 (31 passed). The tests call the

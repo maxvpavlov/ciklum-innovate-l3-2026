@@ -500,20 +500,21 @@ SESSIONS = {
              "still completes the task; still 29 passed, 2 failed."),
             ("Build step 3", "The client adapter", "new · agent_runtime/a2a_client.py · RemoteSpecialist",
              "Checks the tenant before any request, discovers the card and its skill, reads the stream and accepts only "
-             "a finished task with its evidence.",
+             "a finished task with its evidence. A stream that ends early, times out or drops becomes one named error "
+             "that keeps the remote task ID; no check breaks a stream, so read your adapter for it.",
              "the answer citing <code>rb-pool-v1</code>; a wrong tenant refused with a <code>PermissionError</code> "
-             "naming <code>tenant_mismatch</code>, and a missing skill and an incomplete stream refused by names of "
-             "your choosing; <b>30 passed, 1 failed</b>."),
+             "naming <code>tenant_mismatch</code>, a missing skill refused and an incomplete stream named, with its "
+             "task ID, by names of your choosing; <b>30 passed, 1 failed</b>."),
             ("Build step 4", "Cancel, and the full demo", "agent_runtime/a2a_client.py · cancel_slow_task",
              "Cancels a slow remote task by its ID and runs the whole demonstration over real local HTTP through the "
              "given launcher, from the Lesson 07 tests; the Verify prompt raises <code>LESSON</code>.",
              "<code>TASK_STATE_CANCELED</code>, four stream events, 401 without the token; <b>31 passed</b>, "
              "<code>LESSON</code> still 6."),
-            ("Learner exercise", "Break the remote call on purpose", "a throwaway script · the service on its own port",
-             "Predicts, then runs: no token, a card without the skill, a slow task cancelled, and a stream that ends "
-             "early, telling each kind of failure apart.",
-             "401, the missing skill refused, TASK_STATE_CANCELED and the incomplete stream named, each explained; the "
-             "service stopped afterwards."),
+            ("Learner exercise", "Break the remote call on purpose", "a throwaway script · the service on its own port, on the mock",
+             "Predicts, then runs: no token, a card without the skill, a slow task cancelled, and a stream cut short "
+             "by a client timeout, telling each kind of failure apart.",
+             "401, the missing skill refused, TASK_STATE_CANCELED and the cut-short stream named with its task ID, "
+             "each explained; the service stopped afterwards."),
             ("Verify the checkpoint", "Verify and push", "LESSON = 7 · commit · push",
              "Runs the full suite and the Session 07 demo unchanged on the offline mock, raises the checkpoint to 7 "
              "only if the capability is there, and pushes your work. This is the evidence, not the agent's summary.",
