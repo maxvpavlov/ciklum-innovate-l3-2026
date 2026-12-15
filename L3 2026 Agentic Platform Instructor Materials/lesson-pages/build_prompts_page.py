@@ -536,6 +536,79 @@ SESSIONS = {
         ],
         "next": "Session 08: Platform core, agent registry and console",
     },
+    8: {
+        "full_page": "08-platform-registry-console.html",
+        "fold": True,
+        "title": "Platform core, agent registry and console",
+        "goal": "By the end every agent is a registered, versioned definition, every run records exactly which version "
+                "and hash it used, your Session 07 specialist is a remote agent pinned by its card's hash, and the console "
+                "shows each identity its tenant's runs, the registry and the approvals waiting for an operator. Run the "
+                "prompts in this order, in your coding agent started in ~/agentic-course, and read each result before you "
+                "paste the next one.",
+        "facts": ["<b>9 prompts</b> in order", "ends at <b>37 passed</b> · <code>LESSON = 8</code>",
+                  "offline · the console in your browser"],
+        "outcomes": [("A catalogue", "every agent a validated, immutable, versioned definition; state kept apart from content."),
+                     ("A pin", "a remote agent trusted only as far as the card you registered, compared on every call."),
+                     ("A front door", "one API resolves, records and leases every run, within the caller's tenant."),
+                     ("A window", "the console shows each identity what the API allows, and every value as text.")],
+        "steps": [
+            ("Prepare the workspace", "Prepare", "confirms lesson-07 · refreshes the course copy",
+             "Opens your project, reads its AGENTS.md, confirms your Session 07 work still passes and updates your "
+             "read-only copy of the course repository, which now holds the Session 08 kit. Your project is not changed.",
+             "your project at the lesson-07 checkpoint with <b>31 passed</b>, and the course copy moved to the latest "
+             "commit with the Lesson 08 kit: the checks only, no given files."),
+            ("Add the check pack", "Add the check pack", "the checks only · no code yet",
+             "Copies the Session 08 checks into your project and lists the interfaces, routes, fields and codes they "
+             "expect. The platform shell is yours from here: no files are given.",
+             "the full run stops at collection until <code>agentic_platform/platform.py</code> exists; with the Lesson 08 "
+             "file ignored, <b>31 passed</b>."),
+            ("Build step 1", "The registry", "new · agentic_platform/registry.py",
+             "Validated, immutable, versioned definitions with one active version per agent, seeded with single, team "
+             "and remediator; single and team advertise <code>incident-investigation</code>. Proved with a throwaway "
+             "script: the Lesson 08 tests cannot import yet.",
+             "an unknown field, an unknown tool and a rewrite refused, the active version refused for retiring and a "
+             "retired one for activating; still 31 passed with the Lesson 08 file ignored."),
+            ("Build step 2", "Pinned remote agents", "agentic_platform/registry.py · agent_runtime/a2a_client.py",
+             "Pins a remote agent by its card's SHA-256, finds agents by skill, and makes the A2A client compare the "
+             "card with its pin before every call, against your Session 07 specialist running on the mock.",
+             "<code>runbooks</code> discovered on the pinned specialist; a changed card refused at registration and at "
+             "call time; still 31 passed with the Lesson 08 file ignored."),
+            ("Build step 3", "The platform core and the run API", "new · agentic_platform/platform.py · agentic_platform/api.py",
+             "Resolves the requested or active definition, records it in the queued run, claims a lease and runs it, "
+             "behind the shell's routes; another tenant's run is not found, a stale action key is a conflict. A team "
+             "run sends its runbooks work to a pinned specialist when one is configured. Verify raises <code>LESSON</code>.",
+             "single and team completing with version 1 and its hash, the team with two child runs; <b>36 passed, 1 "
+             "failed</b>: the demonstration waits for <code>LESSON = 8</code>."),
+            ("Build step 4", "The console", "agentic_platform/console/ · Registry, Approvals, Runs",
+             "Adds Registry and Approvals views and extends Runs with the agent choice, cancellation and child runs, "
+             "every value rendered as text under the same strict Content-Security-Policy; operator controls only for "
+             "operators, with the API still enforcing them.",
+             "the console's response headers and a clean scan for HTML sinks; still <b>36 passed, 1 failed</b> and "
+             "<code>LESSON</code> 7."),
+            ("Learner exercise", "Three identities and a new version", "the console in your browser · a throwaway script",
+             "Starts the platform on loopback with a temporary database; you use the console as demo-astro, "
+             "demo-locomotive and demo-operator and decide the remediator's action yourself, then the agent registers "
+             "single version 2, you activate it, and version 1 is retired.",
+             "both configurations complete, no Astro runs for Locomotive, the remediator waiting for your decision, the "
+             "rewrite and the retired version refused, and the older run still recording version 1 and its hash."),
+            ("Verify the checkpoint", "Verify and push", "LESSON = 8 · commit · push",
+             "Runs the full suite and the Session 08 demo unchanged on the offline mock, raises the checkpoint to 8 "
+             "only if the capability is there, and pushes your work. This is the evidence, not the agent's summary.",
+             "<b>37 passed</b>, <code>LESSON = 8</code>, a Lesson 08 entry in <code>AGENTS.md</code> and your work on "
+             "gitlab.ciklum.net."),
+            ("Review the result", "Review", "no changes",
+             "Walks through what you built against the completion criteria and points out the design choices the "
+             "checks do not force.",
+             "A review you can discuss in the next session."),
+        ],
+        "recover": [
+            ("Recover when the console loads but stays blank", "When the browser blocks a script under the console's policy."),
+            ("Recover when submitting a run returns 400", "When the registry refuses the agent or version you asked for."),
+            ("Recover when the team run fails with agent_card_changed", "When the specialist's card no longer matches its pin."),
+            ("Recover when tests fail intermittently after adding an endpoint", "When a synchronous handler shares the database with the workers."),
+        ],
+        "next": "Session 09: MCP tool gateway and policy",
+    },
 }
 
 

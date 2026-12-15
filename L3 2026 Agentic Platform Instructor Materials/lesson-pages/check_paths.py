@@ -31,6 +31,7 @@ ALLOWED = {
     "LEARNER_PROMPTS.md",                                         # the course repository's prompts file
     "~/agentic-course/groq.env",                                  # the learner's key file, outside the project
     "var/evaluation.json",                                        # a file a lesson writes under var/
+    "agentic_platform/registry.py",                               # Lesson 08 build step 1 names it
 }
 
 

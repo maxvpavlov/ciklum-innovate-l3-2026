@@ -14,6 +14,7 @@ PAGES = {"01-agent-runtime.html": "lesson-01", "02-tools-and-mcp.html": "lesson-
          "03-context-and-memory.html": "lesson-03", "04-evaluation-harness.html": "lesson-04",
          "05-checkpoints-and-approval.html": "lesson-05", 
          "06-supervisor-and-subagents.html": "lesson-06", "07-a2a-remote-agents.html": "lesson-07",
+         "08-platform-registry-console.html": "lesson-08",
          "groq-key.html": "groq-key"}
 
 # Pages live one folder below docs/, so the icons are one level up.

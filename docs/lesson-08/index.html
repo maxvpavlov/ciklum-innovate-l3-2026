@@ -1,0 +1,1448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+</head>
+<body>
+<title>Session 08: Platform core, agent registry and console</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: one long scroll on drafting-paper ground; chapters that alternate prose and evidence,
+   full-width "switch to terminal" bands, and a Read/Present toggle that hides reading prose. */
+:root {
+  --paper: #f2f4f6;        /* cool drafting paper */
+  --sheet: #fbfcfd;        /* raised surfaces */
+  --ink: #15202e;          /* navy ink */
+  --muted: #586678;
+  --rule: #cfd6df;
+  --signal: #d9481f;       /* incident signal: today's box, guards, terminal cues */
+  --signal-soft: #fbe4dc;
+  --model: #3f5bd0;        /* the model's turn in transcripts */
+  --tool: #1d7a62;         /* tool observations */
+  --term-bg: #10161f;
+  --term-fg: #dfe6ee;
+  --display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0f151d; --sheet: #161e29; --ink: #e5ebf2; --muted: #9aa8b8; --rule: #2a3542;
+    --signal: #ff7a4d; --signal-soft: #3a1d14; --model: #8ea2ff; --tool: #57c9a6;
+    --term-bg: #0a0e14; --term-fg: #dfe6ee; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0f151d; --sheet: #161e29; --ink: #e5ebf2; --muted: #9aa8b8; --rule: #2a3542;
+  --signal: #ff7a4d; --signal-soft: #3a1d14; --model: #8ea2ff; --tool: #57c9a6;
+  --term-bg: #0a0e14; --term-fg: #dfe6ee; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  background: var(--paper); color: var(--ink); font: 17px/1.6 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
+
+main { max-width: 1040px; margin: 0 auto; }
+section.ch { padding-block: 72px 24px; border-top: 1px solid var(--rule); scroll-margin-top: 8px; }
+section.ch:first-of-type { border-top: 0; }
+.eyebrow { font: 600 12.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--signal);
+  display: flex; gap: 14px; flex-wrap: wrap; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; }
+h2 { font-size: clamp(30px, 4.4vw, 46px); font-variation-settings: "wdth" 82; font-weight: 750;
+  line-height: 1.05; letter-spacing: -.01em; margin-top: 14px; }
+h3 { font-size: 21px; font-weight: 650; font-variation-settings: "wdth" 92; }
+p { margin: 0; }
+.lede { font-size: 20px; line-height: 1.55; max-width: 62ch; color: var(--ink); margin-top: 18px; }
+.prose { max-width: 66ch; display: grid; gap: 14px; margin-top: 18px; }
+.muted { color: var(--muted); }
+code, .mono { font-family: var(--mono); font-size: .9em; }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; margin-top: 34px; }
+.stack > * { min-width: 0; }
+.two { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.two > * { min-width: 0; }
+
+/* Read / Present toggle: always visible; Present hides reading prose and keeps headings, diagrams and key points */
+.view { position: fixed; z-index: 10; top: calc(14px + env(safe-area-inset-top, 0px)); right: max(14px, env(safe-area-inset-right, 0px));
+  display: flex; padding: 3px; gap: 2px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 999px;
+  box-shadow: 0 2px 10px rgba(15, 21, 29, .12); }
+.view button { font: 600 12.5px var(--mono); letter-spacing: .04em; color: var(--muted); background: transparent; border: 0;
+  border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.view button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+/* Theme toggle, top left: one icon button. The page follows the system theme until the viewer toggles it;
+   the choice (light or dark) is then remembered for all the course pages. */
+.theme { position: fixed; z-index: 10; top: calc(14px + env(safe-area-inset-top, 0px)); left: max(14px, env(safe-area-inset-left, 0px));
+  display: grid; place-items: center; width: 38px; height: 38px; padding: 0; color: var(--muted); background: var(--sheet);
+  border: 1px solid var(--rule); border-radius: 999px; box-shadow: 0 2px 10px rgba(15, 21, 29, .12); cursor: pointer; }
+.theme:hover { color: var(--ink); }
+.theme svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.present .lede, .present .prose, .present figcaption, .present .say, .present .cards > div > p,
+.present .turn .note, .present .terminal .goal, .present .read { display: none; }
+/* A card row whose cards hold only a title and a paragraph would show just titles in Present mode: hide it there.
+   Cards with a visible answer line (.ans) keep it, and a row marked .keep stays because its titles are the content. */
+.present .cards:not(.keep):not(:has(> div > :not(.q, p))) { display: none; }
+
+/* Say-this lines */
+.say { border-left: 3px solid var(--ink); padding: 4px 0 4px 18px; font-size: 19px; font-style: italic; max-width: 60ch; }
+.ask { display: grid; gap: 6px; padding: 18px 20px; background: var(--sheet); border: 1px solid var(--rule);
+  border-radius: 10px; max-width: 68ch; }
+.ask .q { font: 650 19px/1.35 var(--display); font-variation-settings: "wdth" 92; }
+.ask .label { font: 600 11.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+/* Learners reading the page see "Ask yourself"; when presenting to a room (Present, Instructor) it reads "Ask the room". */
+.ask .label .room { display: none; }
+.present .ask .label .room, .instructor-view .ask .label .room { display: inline; }
+.present .ask .label .self, .instructor-view .ask .label .self { display: none; }
+.ask details summary { cursor: pointer; color: var(--muted); font-size: 15px; }
+.ask details p { margin-top: 6px; }
+/* "Ask yourself" questions fold into one collapsed group per row (see group_asks.py) */
+.askgroup { max-width: 68ch; background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; }
+.askgroup > summary { cursor: pointer; padding: 12px 20px; font: 600 11.5px var(--mono); letter-spacing: .08em;
+  text-transform: uppercase; color: var(--muted); }
+.askgroup > summary .room { display: none; }
+.present .askgroup > summary .room, .instructor-view .askgroup > summary .room { display: inline; }
+.present .askgroup > summary .self, .instructor-view .askgroup > summary .self { display: none; }
+.askgroup > .askbody { display: grid; gap: 18px; padding: 2px 20px 18px; }
+.askgroup .ask { padding: 0; background: none; border: 0; border-radius: 0; }
+.askgroup .ask > .label { display: none; }
+/* Read your code: questions a learner answers from their own project after each build step */
+.ask.readcode { border-left: 4px solid var(--signal); }
+.readcode ol { margin: 4px 0 0; padding-left: 22px; display: grid; gap: 4px; }
+.readcode .showme { font: 13.5px/1.55 var(--mono); white-space: pre-wrap; background: var(--sheet); border: 1px dashed var(--rule);
+  border-radius: 8px; padding: 10px 12px; margin: 4px 0 0; color: var(--ink); }
+.readcode .hint { color: var(--muted); font-size: 14.5px; }
+.readcode .copy { color: var(--ink); border-color: var(--muted); justify-self: start; }
+.readcode .copy:hover { color: var(--signal); border-color: var(--signal); }
+.ask ol.steps { margin: 4px 0 0; padding-left: 22px; display: grid; gap: 4px; }
+.route { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 6px; font: 600 13.5px var(--mono); }
+.route a { text-decoration: none; color: var(--ink); background: var(--sheet); border: 1px solid var(--rule); border-radius: 999px; padding: 6px 12px; }
+.route a:hover { border-color: var(--signal); color: var(--signal); }
+.route .arr { color: var(--muted); }
+pre.layout { margin: 0; font: 13.5px/1.55 var(--mono); background: #18212d; border: 1px solid #263140; border-radius: 8px; padding: 12px 16px; overflow-x: auto; color: var(--term-fg); }
+pre.layout .dim { color: #8193a8; }
+pre.layout .mark { background: rgba(255, 155, 116, .16); display: inline-block; width: 100%; }
+.links { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.links a { display: grid; gap: 4px; padding: 14px 16px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; text-decoration: none; min-width: 0; }
+.links a:hover { border-color: var(--signal); }
+.links .q { font: 700 16px var(--display); font-variation-settings: "wdth" 90; color: var(--ink); }
+.links .mono { font-size: 13px; color: var(--signal); overflow-wrap: anywhere; }
+.links .muted { font-size: 13.5px; }
+
+/* Hero */
+.hero { padding-block: 64px 56px; display: grid; gap: 22px; }
+.hero .course { font: 600 13px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.hero .course { display: flex; align-items: center; flex-wrap: wrap; gap: 0 .5em; }
+.hero .course .brand { height: 18px; width: auto; display: block; }
+.hero .course .brand .word { fill: var(--ink); }
+.hero h1 { font-size: clamp(44px, 8.2vw, 104px); line-height: .92; font-weight: 800;
+  font-variation-settings: "wdth" 68; letter-spacing: -.015em; }
+.hero h1 .sub { display: block; font-weight: 500; font-variation-settings: "wdth" 100; font-size: .34em;
+  letter-spacing: 0; line-height: 1.2; margin-top: 18px; color: var(--muted); }
+.facts { display: flex; flex-wrap: wrap; gap: 10px 26px; font: 500 14px var(--mono); color: var(--muted); }
+.facts b { color: var(--ink); font-weight: 600; }
+
+/* Incident ticket */
+.ticket { background: var(--sheet); border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; max-width: 760px; }
+.ticket header { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 20px;
+  border-bottom: 1px solid var(--rule); font: 600 14px var(--mono); }
+.sev { color: var(--signal); }
+.ticket dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 22px; margin: 0; padding: 18px 20px; }
+.ticket dt { font: 500 13px var(--mono); color: var(--muted); }
+.ticket dd { margin: 0; }
+.criteria { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); counter-reset: c; }
+.criteria div { padding-top: 14px; border-top: 2px solid var(--ink); }
+.criteria b { display: block; font: 650 18px var(--display); font-variation-settings: "wdth" 92; margin-bottom: 4px; }
+
+/* Diagrams */
+figure { margin: 0; }
+.diagram { background: var(--sheet); border: 1px solid var(--rule); border-radius: 12px; padding: 18px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 620px; height: auto; }
+figcaption { font-size: 14.5px; color: var(--muted); margin: 10px auto 0; max-width: 70ch; text-align: center; }
+svg text { font-family: var(--mono); fill: var(--ink); }
+svg .lbl { font-family: var(--body); font-size: 15px; font-weight: 600; }
+svg .small { font-size: 12px; fill: var(--muted); }
+svg .box { fill: var(--paper); stroke: var(--rule); stroke-width: 1.5; }
+svg .today { fill: var(--signal-soft); stroke: var(--signal); stroke-width: 2.5; }
+svg .ink { stroke: var(--ink); fill: none; stroke-width: 1.8; }
+svg .arrowhead { fill: var(--ink); }
+svg .sig { fill: var(--signal); }
+svg .fail { fill: var(--signal-soft); stroke: var(--signal); stroke-width: 2; }
+svg .failhead { fill: var(--signal); font-size: 11px; font-weight: 700; letter-spacing: .08em; }
+svg .failcode { fill: var(--signal); font-size: 14px; font-weight: 600; }
+svg .err { stroke: var(--signal); fill: none; stroke-width: 2; }
+svg .errlbl { fill: var(--signal); font-size: 12px; font-weight: 600; }
+svg .think { fill: var(--sheet); stroke: var(--model); stroke-width: 2.5; }
+svg .act { fill: var(--sheet); stroke: var(--tool); stroke-width: 2.5; }
+svg .done { fill: var(--sheet); stroke: var(--tool); stroke-width: 2; }
+svg .donetxt { fill: var(--tool); font-size: 15px; font-weight: 600; }
+svg .frame { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 5; }
+
+/* Session 06, two kinds of team: windows, the host app's channel and the application's gate */
+svg .winbody { fill: var(--sheet); }
+svg .winbar { fill: var(--paper); }
+svg .runbar { fill: var(--paper); }
+svg .winrule { stroke: var(--rule); stroke-width: 1.2; fill: none; }
+svg .winframe { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+svg .winframe.stopped { stroke-dasharray: 7 5; stroke: var(--muted); }
+svg .windot { fill: var(--rule); }
+svg .wintitle { font-size: 12px; font-weight: 600; fill: var(--muted); }
+svg .runframe { fill: none; stroke: var(--model); stroke-width: 2; }
+svg .childframe { fill: none; stroke: var(--tool); stroke-width: 2.5; }
+svg .gauge { fill: var(--paper); stroke: var(--rule); stroke-width: 1; }
+svg .gaugefill { fill: var(--model); opacity: .55; }
+svg .allowfill { fill: var(--signal); opacity: .8; }
+svg .tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; fill: var(--muted); }
+svg .chantag { fill: var(--model); }
+svg .apptag { fill: var(--signal); }
+svg .modeltxt { font-size: 12px; font-weight: 600; fill: var(--model); }
+svg .tooltxt { font-size: 12px; font-weight: 600; fill: var(--tool); }
+svg .inktxt { font-size: 12px; font-weight: 600; fill: var(--ink); }
+svg .modelpath { stroke: var(--model); fill: none; stroke-width: 1.8; }
+svg .modelhead { fill: var(--model); }
+svg .errhead { fill: var(--signal); }
+svg .person { fill: none; stroke: var(--ink); stroke-width: 1.8; }
+svg .bus { fill: var(--paper); stroke: var(--model); stroke-width: 1.5; }
+svg .chan { fill: none; stroke: var(--model); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 1 9;
+  animation: chanflow 1.4s linear infinite; }
+svg .chan.rev { animation-direction: reverse; }
+@keyframes chanflow { to { stroke-dashoffset: -20; } }
+@media (prefers-reduced-motion: reduce) { svg .chan { animation: none; } }
+svg .env { fill: var(--sheet); stroke: var(--model); stroke-width: 1.6; }
+svg .envflap { fill: none; stroke: var(--model); stroke-width: 1.6; }
+svg .envstop { fill: var(--sheet); stroke: var(--signal); stroke-width: 1.6; }
+svg .envstopflap { fill: none; stroke: var(--signal); stroke-width: 1.6; }
+svg .bolt { fill: var(--model); }
+svg .stopsig { fill: var(--signal); }
+svg .ticket { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.6; }
+svg .tear { stroke: var(--rule); stroke-width: 1.5; stroke-dasharray: 3 4; fill: none; }
+svg .gate { fill: var(--signal-soft); stroke: var(--signal); stroke-width: 2.5; }
+svg .station { fill: var(--sheet); stroke: var(--signal); stroke-width: 2; }
+svg .stationnum { font-size: 12px; font-weight: 700; fill: var(--signal); }
+svg .chev { fill: none; stroke: var(--signal); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+svg .applink { fill: none; stroke: var(--signal); stroke-width: 1.8; stroke-dasharray: 4 4; }
+svg .resv { fill: var(--signal-soft); stroke: var(--signal); stroke-width: 1.5; }
+svg .freebud { fill: var(--paper); stroke: var(--rule); stroke-width: 1.5; }
+svg .segtxt { font-size: 11px; font-weight: 600; fill: var(--signal); }
+svg .segtxt.free { fill: var(--muted); }
+svg .lockbody { fill: var(--tool); }
+svg .lockshackle { fill: none; stroke: var(--tool); stroke-width: 1.8; }
+svg .clock { fill: var(--sheet); stroke: var(--signal); stroke-width: 2.2; }
+svg .hand { stroke: var(--signal); stroke-width: 2; stroke-linecap: round; fill: none; }
+
+/* Comparison */
+.compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+.compare > div { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 20px; display: grid; gap: 10px; align-content: start; }
+.compare ol { margin: 0; padding-left: 20px; font-family: var(--mono); font-size: 14.5px; display: grid; gap: 4px; }
+
+/* Transcript */
+.transcript { display: grid; gap: 0; max-width: 900px; }
+.turn { display: grid; grid-template-columns: 92px 1fr; gap: 16px; padding: 14px 0; border-bottom: 1px dashed var(--rule); }
+.turn:last-child { border-bottom: 0; }
+.who { font: 600 12.5px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .06em; padding-top: 3px; }
+.who.rt { color: var(--ink); }
+.who.m { color: var(--model); } .who.t { color: var(--tool); } .who.u { color: var(--muted); } .who.r { color: var(--signal); }
+.turn pre { margin: 0; font: 14px/1.5 var(--mono); white-space: pre-wrap; word-break: break-word; min-width: 0; }
+.turn .note { font-size: 14.5px; color: var(--muted); margin-top: 6px; }
+.turn p + pre { margin-top: 8px; }
+.tally { display: flex; flex-wrap: wrap; gap: 10px 28px; font: 500 14px var(--mono); color: var(--muted); margin-top: 14px; }
+.tally b { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* Tables */
+.tablewrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 10px; background: var(--sheet); }
+table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 15.5px; }
+th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+.own-app { color: var(--tool); font-weight: 600; }
+.own-model { color: var(--model); font-weight: 600; }
+
+/* Course-opening cards */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.cards > div { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 18px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.cards .q { font: 700 19px/1.25 var(--display); font-variation-settings: "wdth" 88; }
+.cards .ans { font: 500 12.5px var(--mono); color: var(--signal); letter-spacing: .02em; }
+tr.now td { background: var(--signal-soft); }
+.cards.six { grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); }
+.cards.pairs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); }
+
+/* Guards */
+.guards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.guard { background: var(--sheet); border: 1px solid var(--rule); border-top: 3px solid var(--signal); border-radius: 8px;
+  padding: 16px 18px; display: grid; gap: 8px; align-content: start; }
+.guard .code { font: 600 15px var(--mono); color: var(--signal); }
+.guard .lim { font: 500 13px var(--mono); color: var(--muted); }
+
+/* Terminal bands */
+.terminal { margin-block: 30px 6px; background: var(--term-bg); color: var(--term-fg); border-radius: 14px; overflow: hidden; }
+.terminal .bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+  padding: 14px 20px; border-bottom: 1px solid #263140; }
+.terminal .switch { font: 700 13px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: #ff9b74;
+  display: flex; align-items: center; gap: 10px; }
+.terminal .switch::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #ff9b74;
+  box-shadow: 0 0 0 4px rgba(255, 155, 116, .18); }
+.terminal .file { font: 500 13px var(--mono); color: #9fb0c3; }
+.terminal .body { padding: 18px 20px 20px; display: grid; gap: 14px; }
+.terminal .goal { font-size: 16px; color: #c4cfdb; max-width: 70ch; }
+.prompt { position: relative; font: 14.5px/1.6 var(--mono); background: #18212d; border: 1px solid #263140; border-radius: 8px;
+  padding: 14px 16px 14px 16px; white-space: pre-wrap; word-break: break-word; }
+.prompt .pfx { color: #ff9b74; user-select: none; }
+/* Prompts start collapsed; the copy button works either way */
+details.fold > summary { cursor: pointer; list-style: none; font: 600 13px var(--mono); color: #ff9b74;
+  display: inline-flex; align-items: center; gap: 8px; padding: 4px 0; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::before { content: "▸"; transition: transform .15s; }
+details.fold[open] > summary::before { transform: rotate(90deg); }
+details.fold > summary .hide, details.fold[open] > summary .show { display: none; }
+details.fold[open] > summary .hide { display: inline; }
+details.fold[open] > .prompt { margin-top: 8px; }
+.expect { font: 500 13.5px/1.6 var(--mono); color: #9fb0c3; background: #18212d; border: 1px solid #263140;
+  border-radius: 8px; padding: 10px 16px; margin-top: 8px; white-space: pre-wrap; word-break: break-word; }
+.expect .pfx { color: #ff9b74; user-select: none; }
+.expect b { color: #8fe0c3; font-weight: 600; }
+.copy { font: 600 12.5px var(--mono); color: var(--term-fg); background: transparent; border: 1px solid #3a4a5e;
+  border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+.copy:hover { border-color: #ff9b74; color: #ff9b74; }
+.terminal .check { font: 500 13.5px var(--mono); color: #9fb0c3; }
+.terminal .check b { color: #8fe0c3; font-weight: 600; }
+
+/* Code excerpt */
+.excerpt { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; overflow-x: auto; }
+.excerpt .src { font: 500 12.5px var(--mono); color: var(--muted); padding: 10px 16px; border-bottom: 1px solid var(--rule); }
+.excerpt pre { margin: 0; padding: 14px 16px; font: 14px/1.55 var(--mono); }
+.excerpt .hl { background: var(--signal-soft); display: inline-block; width: 100%; }
+.excerpt .n { color: var(--signal); font-weight: 700; display: inline-block; width: 2.4ch; }
+.excerpt .muted { color: var(--muted); }
+dl.fields { display: grid; grid-template-columns: max-content 1fr; max-width: 72ch; gap: 6px 14px; margin: 0; align-content: start; font-size: 15.5px; }
+dl.fields dt { font-weight: 600; }
+dl.fields dd { margin: 0; }
+dl.fields dd.note { grid-column: 1 / -1; color: var(--muted); font-style: italic; margin-top: 4px; }
+ul.key { margin: 0; padding-left: 22px; display: grid; gap: 6px; max-width: 72ch; }
+
+/* Exercise grid */
+.predict { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.predict div { border: 1px solid var(--rule); border-radius: 10px; padding: 16px; background: var(--sheet); display: grid; gap: 6px; }
+.predict .set { font: 500 14px var(--mono); }
+.predict .out { font: 600 15px var(--mono); color: var(--signal); }
+
+.result { font: 14px/1.5 var(--mono); background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 16px 18px; overflow-x: auto; margin: 0; }
+.big { font: 800 clamp(56px, 9vw, 96px)/1 var(--display); font-variation-settings: "wdth" 70; color: var(--signal); }
+footer { padding-block: 40px 80px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 14px; display: grid; gap: 8px; }
+@media (max-width: 560px) {
+  .turn { grid-template-columns: 1fr; gap: 4px; }
+  .ticket dl { grid-template-columns: 1fr; gap: 2px 0; }
+  .ticket dd { margin-bottom: 8px; }
+  body { font-size: 16px; }
+}
+/* Session 02 additions */
+.guard.ok { border-top-color: var(--tool); }
+.guard.ok .code { color: var(--tool); }
+#review { display: grid; gap: 14px; }
+.shot { display: block; width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 10px; background: var(--sheet); }
+.terminal .rlabel { font-size: 16px; color: #c4cfdb; max-width: 70ch; }
+
+/* Instructor view: shown only when the page is opened with ?instructor. The parameter is not a secret (the
+   repository is public); it only keeps the facilitator's notes out of the learners' Read and Present views. */
+.instructor { display: none; }
+.instructor-view .instructor { display: grid; gap: 10px; max-width: 76ch; padding: 12px 16px 14px 18px;
+  border-left: 3px solid var(--model); border-radius: 0 10px 10px 0; background: var(--sheet);
+  font-size: 15.5px; line-height: 1.55; }
+.instructor-view .instructor::before { content: "Instructor"; font: 600 11px var(--mono); letter-spacing: .1em;
+  text-transform: uppercase; color: var(--model); }
+.instructor b { font-weight: 650; }
+.instructor .tablewrap { margin: 2px 0; }
+.instructor-view .hero .instructor { margin-top: 24px; }
+</style>
+
+<div class="view" role="group" aria-label="View">
+  <button type="button" data-view="read" aria-pressed="true">Read</button>
+  <button type="button" data-view="present" aria-pressed="false">Present</button>
+</div>
+
+<main>
+
+<header class="hero" id="start">
+  <p class="course"><svg class="brand" viewBox="0 0 201 63" role="img" aria-label="Ciklum"><g clip-path="url(#clip0_66_2876)"><path d="M32.5376 62.9997C14.8709 62.9997 0.5 48.8685 0.5 31.4992C0.5 14.1298 14.8709 -0.000291626 32.5376 -0.000291626C40.6964 -0.012511 48.5501 3.04901 54.4842 8.5533C55.387 9.37423 55.4412 10.7595 54.6062 11.647C53.7713 12.5346 52.3623 12.5879 51.4595 11.767C51.4505 11.7592 51.4426 11.7515 51.4336 11.7437C46.3243 7.00477 39.562 4.36982 32.5376 4.37982C17.3283 4.37982 4.95396 16.5459 4.95396 31.4992C4.95396 46.4524 17.3283 58.6196 32.5376 58.6196C39.8569 58.6396 46.8802 55.7791 52.0426 50.677C52.9261 49.8349 54.3362 49.8561 55.1938 50.7236C56.0321 51.5734 56.0321 52.9242 55.1938 53.774C49.1975 59.7005 41.0399 63.023 32.5376 62.9997Z" fill="url(#paint0_linear_66_2876)"></path><path d="M32.5376 54.4153C19.6864 54.4153 9.23053 44.1354 9.23053 31.4994C9.19776 21.4884 15.8053 12.6249 25.5244 9.64001C26.6848 9.23677 27.9582 9.83441 28.3683 10.9742C28.7785 12.115 28.1706 13.3669 27.0113 13.7702C26.9628 13.7868 26.9142 13.8024 26.8645 13.8157C19.0017 16.2307 13.6585 23.4013 13.6856 31.4994C13.6856 41.7193 22.1427 50.0352 32.5376 50.0352C34.3126 50.0352 36.0797 49.7908 37.7858 49.3065C38.9677 48.9688 40.2037 49.6375 40.5472 50.7995C40.8907 51.9614 40.2105 53.1767 39.0287 53.5144C36.9192 54.1131 34.734 54.4164 32.5376 54.4153Z" fill="url(#paint1_linear_66_2876)"></path><path d="M32.5376 45.8306C24.4883 45.8306 17.9622 39.4154 17.9622 31.5006C17.9622 27.5559 19.6152 23.7868 22.5325 21.0796C23.4263 20.2487 24.8363 20.2887 25.6815 21.1674C26.5266 22.0461 26.486 23.4324 25.5922 24.2622C23.5585 26.1362 22.4082 28.7578 22.4207 31.4983C22.4229 36.9937 26.956 41.446 32.5455 41.4438C35.2549 41.4427 37.8513 40.373 39.7518 38.4756C40.6037 37.6025 42.0138 37.5736 42.9019 38.4112C43.79 39.2488 43.8193 40.6351 42.9674 41.5083C42.9539 41.5227 42.9403 41.536 42.9256 41.5494C40.1936 44.2965 36.4458 45.8406 32.5376 45.8295V45.8306Z" fill="url(#paint2_linear_66_2876)"></path><path d="M89.1148 35.9531C88.7058 35.9531 88.4832 36.1753 88.2979 36.3553C86.4416 38.1804 84.7705 38.7992 82.2452 38.7992C77.8647 38.7992 74.5621 35.3311 74.5621 30.801C74.5621 26.2709 77.9042 22.8028 82.2452 22.8028C84.5479 22.8028 86.1817 23.606 88.0742 25.0656C88.3002 25.2878 88.7058 25.4678 88.8911 25.4678C89.5227 25.4678 90.1543 24.8468 90.1543 24.2258C90.1543 24.0037 89.9283 23.606 89.7453 23.2038C88.0742 21.7908 85.9953 20.37 82.2452 20.37C76.4162 20.37 72.0357 24.8601 72.0357 30.8121V31.0343C72.0357 36.9851 76.4162 41.4763 82.2452 41.4763C85.3648 41.4763 87.6686 40.6732 89.9283 38.4104C90.1543 38.1882 90.3374 37.7894 90.3374 37.6072C90.3396 36.5741 89.708 35.9531 89.1148 35.9531Z" class="word"></path><path d="M99.9164 20.4031C99.2848 20.4031 98.6544 21.0241 98.6544 21.6439V39.4176C98.6544 40.0386 99.2848 40.6585 99.9164 40.6585C100.548 40.6585 101.178 40.0386 101.178 39.4176V21.6073C101.181 21.0241 100.55 20.4031 99.9164 20.4031Z" class="word"></path><path d="M119.485 29.6021L126.581 22.6293C126.989 22.2282 126.989 22.0094 126.989 21.8261C126.989 21.2062 126.358 20.5853 125.727 20.5853C125.318 20.5853 125.096 20.8074 124.91 20.9874L113.433 32.4859V21.8628C113.433 21.2429 112.802 20.6219 112.171 20.6219C111.541 20.6219 110.909 21.0241 110.909 21.8628V39.6765C110.909 40.2974 111.539 40.9173 112.171 40.9173C112.803 40.9173 113.433 40.2974 113.433 39.6765V35.5885L117.815 31.2806L125.314 40.2974C125.54 40.6984 125.945 40.6984 126.353 40.6984C126.985 40.6984 127.616 40.0786 127.616 39.4576C127.616 39.0566 127.39 38.8367 127.207 38.6545L119.485 29.6021Z" class="word"></path><path d="M148.594 38.399H138.199V21.6073C138.199 20.9874 137.567 20.3664 136.937 20.3664C136.306 20.3664 135.674 20.9874 135.674 21.6073V39.421C135.674 40.0419 136.305 40.6618 136.937 40.6618H148.595C149.225 40.6618 149.857 40.0419 149.857 39.421C149.857 38.8367 149.224 38.399 148.594 38.399Z" class="word"></path><path d="M171.279 20.4031C170.648 20.4031 170.016 21.0241 170.016 21.6439V32.267C170.016 36.355 167.937 38.6178 163.964 38.6178C160.214 38.6178 157.913 36.1739 157.913 32.0838V21.6417C157.913 21.0218 157.281 20.4009 156.651 20.4009C156.02 20.4009 155.393 21.0241 155.393 21.6439V32.267C155.393 37.5992 158.735 41.0639 163.933 41.0639C169.13 41.0639 172.472 37.5958 172.472 32.0471V21.605C172.541 21.0241 171.91 20.4031 171.279 20.4031Z" class="word"></path><path d="M200.5 21.6439V39.4565C200.482 40.0675 199.859 40.6684 199.238 40.6684C198.616 40.6684 197.976 40.0486 197.976 39.4276V25.2942L191.923 34.0911C191.882 34.1644 191.834 34.2333 191.78 34.2977C191.763 34.3188 191.743 34.3388 191.724 34.3577C191.505 34.5832 191.202 34.7109 190.885 34.712H190.801L190.716 34.702C190.345 34.6454 190.023 34.4199 189.845 34.0944L183.794 25.2975V39.421C183.794 40.0419 183.162 40.6618 182.532 40.6618C181.901 40.6618 181.267 40.0419 181.267 39.421V21.6473C181.267 21.0263 181.899 20.4064 182.53 20.4064H182.716C183.347 20.4064 183.533 20.8074 183.755 21.0263L190.885 31.2528L198.013 21.0263C198.239 20.8041 198.421 20.4064 199.053 20.4064H199.232C199.868 20.4031 200.5 21.023 200.5 21.6439Z" class="word"></path></g><defs><linearGradient id="paint0_linear_66_2876" x1="27.5006" y1="45.0805" x2="36.3635" y2="-14.7968" gradientUnits="userSpaceOnUse"><stop stop-color="#8CFFC6"></stop><stop offset="0.6" stop-color="#1324BF"></stop></linearGradient><linearGradient id="paint1_linear_66_2876" x1="24.9335" y1="10.6742" x2="24.9335" y2="41.7171" gradientUnits="userSpaceOnUse"><stop offset="0.47" stop-color="#1324BF"></stop><stop offset="1" stop-color="#8CFFC6"></stop></linearGradient><linearGradient id="paint2_linear_66_2876" x1="24.6601" y1="23.579" x2="31.0212" y2="38.0706" gradientUnits="userSpaceOnUse"><stop stop-color="#1324BF"></stop><stop offset="1" stop-color="#8CFFC6"></stop></linearGradient><clipPath id="clip0_66_2876"><rect width="200" height="63" fill="white" transform="translate(0.5)"></rect></clipPath></defs></svg><span aria-hidden="true">·</span><span>Innovate</span><span aria-hidden="true">·</span><span>2026</span><span aria-hidden="true">·</span><span>Session 08 of 12</span></p>
+  <h1>Platform core, agent registry and console<span class="sub">Every agent a registered, versioned definition; every run a record of exactly which one ran</span></h1>
+  <p class="lede">Until today each capability had its own lab entry point, and the console's runs lived in memory. Today the incident assistant stops being the application and becomes one registered agent on a platform. A registry holds validated, immutable, versioned definitions. A run service resolves a definition, records exactly which version and content hash ran, and gives each run to one worker at a time. The console you have had since Session 02 becomes the window on all of it: which agents exist, what each run did, and which actions wait for an operator. Single and team investigations run through the same API, and your Session 07 specialist becomes a registered remote agent, pinned by its card's hash.</p>
+  <div class="facts"><span><b>90 min</b> · guided build</span><span>from <b>lesson-07</b> to <b>lesson-08</b></span><span>check pack: <b>37 passed</b></span><span>offline · the console in your browser</span></div>
+  <aside class="instructor" aria-label="Instructor notes">
+    <div class="tablewrap"><table>
+      <thead><tr><th>Minutes</th><th>Activity</th><th>Format</th></tr></thead>
+      <tbody>
+        <tr><td>00 to 10</td><td>Reconnect: which agent produced last week's answer, and could you prove it?</td><td>Discussion</td></tr>
+        <tr><td>10 to 30</td><td>Concept script and architecture questions: registry, run service, console</td><td>Discussion</td></tr>
+        <tr><td>30 to 45</td><td>Prompts and code review for steps 1 and 2</td><td>Agent build</td></tr>
+        <tr><td>45 to 60</td><td>Prompts and code review for steps 3 and 4</td><td>Agent build</td></tr>
+        <tr><td>60 to 75</td><td>Learner exercise in the console and the version experiment</td><td>Practice</td></tr>
+        <tr><td>75 to 85</td><td>Acceptance checks and result interpretation</td><td>Verification</td></tr>
+        <tr><td>85 to 90</td><td>Questions and checkpoint handoff</td><td>Discussion</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>Outcome</b> Agents become validated, immutable registry definitions that run through one platform API, remote A2A agents are pinned by Agent Card hash, and analysts and operators inspect the platform in a tenant-scoped console. Starting checkpoint lesson-07, ending checkpoint lesson-08.</p>
+    <p><b>Readiness</b> Bring your Session 07 checkpoint, including the A2A runbook specialist. Read the A2A agent discovery guidance and the OWASP cross-site scripting prevention cheat sheet. Learners need a desktop browser on the machine where their coding agent runs. Before class, have your coding agent start the completed lesson-08 API on loopback and confirm that all three demo identities can sign into the console. Rehearse with a learner project built from the course kit, so you see what learners see.</p>
+    <p><b>Watch for</b> The Lesson 08 test file imports <code>agentic_platform.platform</code>, so the whole test run stops at collection until build step 3; steps 1 and 2 are proved with throwaway scripts and <code>--ignore tests/test_lesson08.py</code> (31 pass). After step 3 the suite reports <b>36 passed, 1 failed</b>, and that one failure is expected: the demonstration checks that the Overview lists the registry as built, which the given blueprint does only from <code>LESSON = 8</code>, set by Verify. If a coding agent raises <code>LESSON</code> early to make it pass, ask it to put it back. The kit gives no files this time, so every console view is the learner's agent's own work: expect different layouts, and judge them by what they show, not how. Two schema traps the check pack sets: the tool list must not be an enum in the schema (or <code>shell_exec</code> fails as <code>invalid_definition</code>, not <code>unknown_tool</code>), and the seeded <code>context_chars</code> must not be 4000, the value the immutability check rewrites to.</p>
+    <p><b>Offline fallback</b> Everything runs on the mock. The platform may use a live model through the learner's Groq key, which belongs to the platform process alone; the specialist and every check stay on the mock.</p>
+  </aside>
+</header>
+
+<section class="ch" id="recall">
+  <p class="eyebrow"><span>Recall</span></p>
+  <h2>An answer looks wrong next week. What must you know about the agent that produced it?</h2>
+  <div class="stack">
+    <p class="lede" style="margin-top:0">Your console has run the single agent since Session 02, but a run there records only what happened, not which agent did it: the prompt, the tools it was allowed, its context budget. Change any of those tomorrow and last week's runs can no longer be explained. The team from Session 06 and the specialist from Session 07 are reachable only from their labs. Today every agent becomes a named, versioned definition, and every run keeps the exact version and hash it used.</p>
+    <aside class="instructor" aria-label="Instructor notes">
+      <p><b>SAY</b> Until now each capability has had its own lab entry point. Today the incident assistant stops being the application and becomes one registered agent on a platform. An agent registry holds validated, immutable, versioned definitions. A run API resolves a definition, records exactly which version ran and controls the run lifecycle. The console you have had since Session 02, served by the platform itself, now lets analysts and operators see which agents exist and decide approvals as well as what happened. Single-agent and team investigations run through the same API, and the Session 07 specialist becomes a registered remote agent with a pinned card. Open with one question: when an incident answer looks wrong next week, what must you know about the agent that produced it?</p>
+      <p><b>SHOW</b> The coding agent's baseline report, the current learner project, the synthetic incident records and the lesson outcome. Ask participants to explain what already works before authorizing the next bounded change.</p>
+    </aside>
+    <details class="askgroup"><summary><span class="self">Ask yourself</span><span class="room">Ask the room</span> · 3 questions</summary><div class="askbody">
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">Your Session 05 run store saves each run's messages, events and status. What does it not save that you would need to explain a run next month?</p>
+      <details><summary>Show the answer</summary><p>Which agent ran it: the system prompt, the tools it was allowed, the context budget, and which version of those. Without them, a change to the agent rewrites history: you cannot tell whether an old answer came from the old prompt or the new one.</p></details></div>
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">Session 07's client read the specialist's card fresh on every call. What could change between two calls without anyone noticing?</p>
+      <details><summary>Show the answer</summary><p>Everything on the card: its skills, its endpoint, its security scheme, even which service answers at that address. Today nothing compares the card with the one you trusted.</p></details></div>
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">Your console's runs live in the shell's memory. What happens to them, and to a run waiting for approval, when the platform restarts?</p>
+      <details><summary>Show the answer</summary><p>They are gone. A run waiting for an operator's decision is lost with them, which is why today's runs go into the durable store from Session 05 and each run is claimed by one worker through a lease.</p></details></div>
+    </div></details>
+  </div>
+</section>
+
+<section class="ch" id="terms">
+  <p class="eyebrow"><span>Words first</span></p>
+  <h2>Registry, definition, version, run service, lease</h2>
+  <div class="stack">
+    <p class="lede" style="margin-top:0">The <b>registry</b> is the platform's catalogue of agents. Each entry is a <b>definition</b>: kind, description, owner, allowed tools, skills, prompt and context budget, stored under a name and a <b>version</b> with its <b>content hash</b>. One version per agent is <b>active</b>; an old one can be <b>retired</b>. The <b>run service</b> turns a request into a run: it resolves a definition, saves it into the run, and hands the run to a <b>worker</b> that holds the run's <b>lease</b>. The <b>console</b> is one more client of the same API.</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 900 460" role="img" aria-label="Three boxes. Left, the registry, platform-wide: which agents exist, single v1, team v1 and remediator v1, each active with its SHA-256 content hash, and a remote runbook-specialist pinned by its card&#x27;s hash. Definitions are reviewed input, the same for every tenant. Middle, the run service, per tenant: POST /runs with the incident, the agent and an optional version; resolve the requested or active definition from the registry; save the queued run with its version and hash; claim the run&#x27;s lease so one worker runs it; a worker runs the single, team or remediator agent. Runs, approvals and evidence each belong to one tenant. Right, the console, a client of the same API: a bearer credential maps to a tenant and role; views for Overview, Registry, Runs, Tools and Approvals call the same API with no back door; every API value is rendered as text, since answers and evidence are untrusted; operator buttons are hidden for analysts and the API answers 403 anyway. It is served at /console under a strict Content-Security-Policy.">
+          <rect class="winbody" x="20" y="20" width="262" height="420" rx="10"/>
+          <path class="winbar" d="M30 20 H272 Q282 20 282 30 V46 H20 V30 Q20 20 30 20 Z"/>
+          <path class="winrule" d="M20 46 H282"/>
+          <circle class="windot" cx="34" cy="33" r="4"/>
+          <circle class="windot" cx="47" cy="33" r="4"/>
+          <circle class="windot" cx="60" cy="33" r="4"/>
+          <text class="wintitle" x="74" y="37">registry · platform-wide</text>
+          <rect class="winframe" x="20" y="20" width="262" height="420" rx="10"/>
+          <text class="tag" x="36" y="66">WHICH AGENTS EXIST</text>
+          <rect class="box" x="36" y="78" width="230" height="52" rx="8"/>
+          <text class="lbl" x="50" y="100">single v1 · active</text>
+          <text class="small" x="50" y="120">sha256 dbe2da43fad7…</text>
+          <rect class="box" x="36" y="140" width="230" height="52" rx="8"/>
+          <text class="lbl" x="50" y="162">team v1 · active</text>
+          <text class="small" x="50" y="182">sha256 7bb4dae4b12b…</text>
+          <rect class="box" x="36" y="202" width="230" height="52" rx="8"/>
+          <text class="lbl" x="50" y="224">remediator v1 · active</text>
+          <text class="small" x="50" y="244">operator-only kind</text>
+          <text class="tag apptag" x="36" y="282">REMOTE, PINNED</text>
+          <rect class="today" x="36" y="294" width="230" height="58" rx="8"/>
+          <text class="lbl" x="50" y="316">runbook-specialist</text>
+          <text class="small" x="50" y="336">card sha256 e1b65081…</text>
+          <text class="small" x="36" y="380">definitions: reviewed input</text>
+          <text class="small" x="36" y="400">the same for every tenant</text>
+          <rect class="winbody" x="318" y="20" width="262" height="420" rx="10"/>
+          <path class="winbar" d="M328 20 H570 Q580 20 580 30 V46 H318 V30 Q318 20 328 20 Z"/>
+          <path class="winrule" d="M318 46 H580"/>
+          <circle class="windot" cx="332" cy="33" r="4"/>
+          <circle class="windot" cx="345" cy="33" r="4"/>
+          <circle class="windot" cx="358" cy="33" r="4"/>
+          <text class="wintitle" x="372" y="37">run service · per tenant</text>
+          <rect class="winframe" x="318" y="20" width="262" height="420" rx="10"/>
+          <rect class="box" x="334" y="64" width="230" height="52" rx="8"/>
+          <text class="lbl" x="348" y="86">POST /runs</text>
+          <text class="small" x="348" y="106">incident, agent, version?</text>
+          <rect class="box" x="334" y="134" width="230" height="52" rx="8"/>
+          <text class="lbl" x="348" y="156">Resolve the definition</text>
+          <text class="small" x="348" y="176">requested or active</text>
+          <rect class="act" x="334" y="204" width="230" height="52" rx="8"/>
+          <text class="lbl" x="348" y="226">Save the queued run</text>
+          <text class="small" x="348" y="246">with its version and hash</text>
+          <rect class="gate" x="334" y="274" width="230" height="52" rx="8"/>
+          <text class="lbl" x="348" y="296">Claim the run's lease</text>
+          <text class="small" x="348" y="316">one worker at a time</text>
+          <rect class="think" x="334" y="344" width="230" height="52" rx="8"/>
+          <text class="lbl" x="348" y="366">A worker runs the agent</text>
+          <text class="small" x="348" y="386">single, team or remediator</text>
+          <path class="ink" d="M449 116 V130"/><path class="arrowhead" d="M449 134 l-5 -8 h10z"/>
+          <path class="ink" d="M449 186 V200"/><path class="arrowhead" d="M449 204 l-5 -8 h10z"/>
+          <path class="ink" d="M449 256 V270"/><path class="arrowhead" d="M449 274 l-5 -8 h10z"/>
+          <path class="ink" d="M449 326 V340"/><path class="arrowhead" d="M449 344 l-5 -8 h10z"/>
+          <text class="small" x="334" y="418">each run belongs to one tenant</text>
+          <rect class="winbody" x="616" y="20" width="264" height="420" rx="10"/>
+          <path class="winbar" d="M626 20 H870 Q880 20 880 30 V46 H616 V30 Q616 20 626 20 Z"/>
+          <path class="winrule" d="M616 46 H880"/>
+          <circle class="windot" cx="630" cy="33" r="4"/>
+          <circle class="windot" cx="643" cy="33" r="4"/>
+          <circle class="windot" cx="656" cy="33" r="4"/>
+          <text class="wintitle" x="670" y="37">console · an API client</text>
+          <rect class="winframe" x="616" y="20" width="264" height="420" rx="10"/>
+          <rect class="gate" x="632" y="64" width="232" height="52" rx="8"/>
+          <text class="lbl" x="646" y="86">Bearer demo-astro</text>
+          <text class="small" x="646" y="106">→ tenant astro, role analyst</text>
+          <rect class="box" x="632" y="134" width="232" height="96" rx="8"/>
+          <text class="lbl" x="646" y="156">Views</text>
+          <text class="small" x="646" y="176">Overview · Registry · Runs</text>
+          <text class="small" x="646" y="194">Tools · Approvals</text>
+          <text class="small" x="646" y="214">the same API, no back door</text>
+          <rect class="today" x="632" y="248" width="232" height="52" rx="8"/>
+          <text class="lbl" x="646" y="270">Every API value as text</text>
+          <text class="small" x="646" y="290">model output is untrusted</text>
+          <rect class="box" x="632" y="318" width="232" height="52" rx="8"/>
+          <text class="lbl" x="646" y="340">Operator buttons</text>
+          <text class="small" x="646" y="360">analysts: hidden, and 403</text>
+          <text class="small" x="632" y="400">served at /console under a strict</text>
+          <text class="small" x="632" y="418">Content-Security-Policy</text>
+          <path class="ink" d="M330 160 H274"/><path class="arrowhead" d="M270 160 l8 -5 v10z"/>
+          <text class="segtxt free" x="300" y="150" text-anchor="middle">get</text>
+          <path class="ink" d="M628 90 H572"/><path class="arrowhead" d="M568 90 l8 -5 v10z"/>
+          <text class="segtxt free" x="598" y="80" text-anchor="middle">submit</text>
+        </svg>
+      </div>
+      <figcaption>Two scopes: the registry is the same for every tenant; runs, approvals and evidence belong to one tenant each. The console sees only what the signed-in identity may see, because it uses the same API as everyone else.</figcaption>
+    </figure>
+    <dl class="fields">
+      <dt>definition</dt><dd>The reviewed description of one agent: kind (<code>single</code>, <code>team</code> or <code>remediator</code>), description, owner, allowed tools, skills, system prompt and context budget. No other field is accepted.</dd>
+      <dt>version, content hash</dt><dd>A definition is stored under a name and a version number, with the SHA-256 of its canonical JSON. A version's content never changes: new content needs a new version.</dd>
+      <dt>active, retired</dt><dd>Lifecycle state, kept outside the hash. One version per agent is active and runs by default; a retired version can no longer run or be activated.</dd>
+      <dt>skill, discovery</dt><dd>A named capability a definition or a remote card declares. Discovery by skill returns the active local agents and the pinned remote agents that offer it.</dd>
+      <dt>pinned card</dt><dd>A remote agent's Agent Card, stored with its SHA-256 when the agent is registered; a different card later is refused until someone reviews it.</dd>
+      <dt>lease</dt><dd>A short-lived, durable claim on one run by one worker. A second claim while it holds is refused, so a run never executes twice at once.</dd>
+      <dt>Content-Security-Policy</dt><dd>A response header that tells the browser what the page may load and run. The console's allows scripts, styles and requests from its own origin only, and no framing.</dd>
+    </dl>
+    <aside class="instructor" aria-label="Instructor notes">
+      <p><b>SAY</b> Draw three boxes. The registry is the platform's catalogue: which agents exist, who owns them, which tools and skills they declare, and which version is active or retired. The run service takes an authenticated request, resolves a definition, snapshots it into the run and hands the work to a worker that holds a lease. The console is a client of the same API with no privileged back door, so it sees exactly what the signed-in identity may see. Keep two scopes apart: the registry is platform-wide, while runs, approvals and evidence are tenant-scoped. Then name the trust boundaries: definitions are reviewed input, model answers and tool evidence are untrusted text, and a remote agent is trusted only as far as the card we pinned. Be explicit about one teaching compromise. Our workers run each agent inside the platform's own process, next to the API, the database connection and the credential store. In production the control plane and agent execution are separate: agents run in their own worker processes or sandboxed containers, often one per run, so a misbehaving or compromised agent cannot reach the platform's memory, data or secrets, and the runtime is a library those workers share. We keep them together so the whole platform runs on a laptop with one command; the A2A specialist from Session 07 already shows the out-of-process shape, with its own identity and its own token.</p>
+      <p><b>PAUSE</b> Invite one learner to trace the control flow and another to identify a failure boundary. Resolve different interpretations before opening the implementation.</p>
+    </aside>
+    <details class="askgroup"><summary><span class="self">Ask yourself</span><span class="room">Ask the room</span> · 2 questions</summary><div class="askbody">
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">Why is the registry platform-wide while runs are tenant-scoped?</p>
+      <details><summary>Show the answer</summary><p>A definition says what an agent is, and that is the same for every tenant: the platform team reviews it once. A run touches one tenant's incidents and evidence, so it must never be visible to another. Practice question 2 asks who should be allowed to register a definition.</p></details></div>
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">Our workers run agents inside the platform's own process. What could a misbehaving agent reach there?</p>
+      <details><summary>Show the answer</summary><p>The platform's memory, its database connection and, from Session 10, its credential store. Production platforms run agents in separate worker processes or sandboxed containers; the Session 07 specialist already shows that shape, with its own process and its own token.</p></details></div>
+    </div></details>
+  </div>
+</section>
+
+<section class="ch" id="registry">
+  <p class="eyebrow"><span>Registry</span></p>
+  <h2>A version's content never changes; its state can</h2>
+  <div class="stack">
+    <p class="lede" style="margin-top:0">A definition is validated before anything is stored: a strict schema with no extra fields, so an <code>api_key</code> smuggled into a definition is refused, and only tools the platform actually runs, so <code>shell_exec</code> is refused too. Then it is hashed. Registering the same content again is harmless; different content under an existing version is refused. Which version is active, and which retired, is a separate record: activating or retiring a version changes what runs next, never what a version means.</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 900 390" role="img" aria-label="Registering a definition, left to right: the schema refuses an unknown field as invalid_definition; only tools the platform runs are allowed, else unknown_tool; the content hash is the SHA-256 of the sorted JSON; the same version with the same hash is harmless, a different hash is immutable_definition; otherwise it is stored as available with its hash. Below, the lifecycle, kept outside the hash: available, active (one per agent) and retired. Activating moves a version to active; activating another version moves it back to available. Only a version that is not active can be retired; retiring the active one fails as active_version. A retired version never runs again: activating or running it fails as retired_version. Runs that already used a version keep its number and hash.">
+          <text class="tag" x="20" y="40">REGISTER(NAME, VERSION, SPEC)</text>
+          <rect class="gate" x="20" y="54" width="160" height="62" rx="8"/>
+          <text class="lbl" x="32" y="78">Schema</text>
+          <text class="small" x="32" y="100">no unknown field</text>
+          <path class="err" d="M100 116 V140"/>
+          <text class="errlbl" x="32" y="156">invalid_definition</text>
+          <rect class="gate" x="196" y="54" width="160" height="62" rx="8"/>
+          <text class="lbl" x="208" y="78">Known tools</text>
+          <text class="small" x="208" y="100">only tools it runs</text>
+          <path class="err" d="M276 116 V140"/>
+          <text class="errlbl" x="208" y="156">unknown_tool</text>
+          <rect class="box" x="372" y="54" width="160" height="62" rx="8"/>
+          <text class="lbl" x="384" y="78">Content hash</text>
+          <text class="small" x="384" y="100">SHA-256 of the JSON</text>
+          <rect class="gate" x="548" y="54" width="160" height="62" rx="8"/>
+          <text class="lbl" x="560" y="78">Same version?</text>
+          <text class="small" x="560" y="100">same hash: harmless</text>
+          <path class="err" d="M628 116 V140"/>
+          <text class="errlbl" x="560" y="156">immutable_definition</text>
+          <path class="ink" d="M180 85 H192"/><path class="arrowhead" d="M196 85 l-8 -5 v10z"/>
+          <path class="ink" d="M356 85 H368"/><path class="arrowhead" d="M372 85 l-8 -5 v10z"/>
+          <path class="ink" d="M532 85 H544"/><path class="arrowhead" d="M548 85 l-8 -5 v10z"/>
+          <path class="ink" d="M708 85 H720"/><path class="arrowhead" d="M724 85 l-8 -5 v10z"/>
+          <rect class="done" x="728" y="54" width="152" height="62" rx="8"/>
+          <text class="donetxt" x="740" y="78">Stored</text>
+          <text class="small" x="740" y="100">available, hashed</text>
+          <text class="tag apptag" x="20" y="196">LIFECYCLE: STATE, KEPT OUTSIDE THE HASH</text>
+          <rect class="box" x="20" y="214" width="190" height="58" rx="29"/>
+          <text class="lbl" x="115" y="240" text-anchor="middle">available</text>
+          <text class="small" x="115" y="258" text-anchor="middle">registered, not chosen</text>
+          <rect class="done" x="340" y="214" width="190" height="58" rx="29"/>
+          <text class="donetxt" x="435" y="240" text-anchor="middle">active</text>
+          <text class="small" x="435" y="258" text-anchor="middle">one per agent</text>
+          <rect class="frame" x="660" y="214" width="220" height="58" rx="29"/>
+          <text class="lbl" x="770" y="240" text-anchor="middle">retired</text>
+          <text class="small" x="770" y="258" text-anchor="middle">never runs again</text>
+          <path class="ink" d="M210 232 H332"/><path class="arrowhead" d="M336 232 l-8 -5 v10z"/>
+          <text class="segtxt free" x="273" y="224" text-anchor="middle">activate</text>
+          <path class="ink" d="M340 256 H218"/><path class="arrowhead" d="M214 256 l8 -5 v10z"/>
+          <text class="small" x="277" y="284" text-anchor="middle">another version activated</text>
+          <path class="ink" d="M115 272 V318 H770 V276"/><path class="arrowhead" d="M770 272 l-5 8 h10z"/>
+          <text class="small" x="300" y="312">retire: only a version that is not active</text>
+          <text class="errlbl" x="435" y="298" text-anchor="middle">retire it: active_version</text>
+          <text class="small" x="660" y="350">activate or run it:</text>
+          <text class="errlbl" x="660" y="368">retired_version</text>
+          <text class="small" x="20" y="368">Runs that already used a version keep its number and hash.</text>
+        </svg>
+      </div>
+      <figcaption>The reference calls the refusals invalid_definition, unknown_tool and immutable_definition; the checks need only those words in a ValueError, and &quot;immutable&quot; in the third.</figcaption>
+    </figure>
+    <div class="two">
+      <div class="excerpt">
+        <div class="src">validate, check the tools, hash, refuse a rewrite · agentic_platform/registry.py · lines 38–54 at lesson-08</div>
+<pre>def register(self, name, version, spec):
+    if not re.fullmatch(r"[a-z][a-z0-9-]{1,40}", name) or not isinstance(version, int) or version &lt; 1:
+        raise ValueError("invalid_agent_identity")
+<span class="hl">    try:</span>
+<span class="hl">        validate(spec, AGENT_SCHEMA)</span>
+<span class="hl">    except ValidationError:</span>
+<span class="hl">        raise ValueError("invalid_definition") from None</span>
+<span class="hl">    if self.known_tools and not set(spec["allowed"]) &lt;= self.known_tools:</span>
+<span class="hl">        raise ValueError("unknown_tool")</span>
+<span class="hl">    body, sha = json.dumps(spec, sort_keys=True), digest(spec)</span>
+    old = self.db.execute("SELECT sha256 FROM agents WHERE name=? AND version=?", (name, version)).fetchone()
+<span class="hl">    if old and old[0] != sha:</span>
+<span class="hl">        raise ValueError("immutable_definition")</span>
+    self.db.execute("INSERT OR IGNORE INTO agents VALUES (?,?,?,?,?,?)",
+                    (name, version, body, sha, "available", time.time()))
+    self.db.execute("INSERT OR IGNORE INTO active_versions VALUES (?,?)", (name, version))
+    return self.get(name, version)</pre>
+      </div>
+      <div class="excerpt">
+        <div class="src">lifecycle, outside the hash · agentic_platform/registry.py · lines 67–76 at lesson-08</div>
+<pre>def activate(self, name, version):
+<span class="hl">    if self.get(name, version)["state"] == "retired":</span>
+<span class="hl">        raise ValueError("retired_version")</span>
+    self.db.execute("UPDATE active_versions SET version=? WHERE name=?", (version, name))
+
+def retire(self, name, version):
+    self.get(name, version)
+<span class="hl">    if self.get(name)["version"] == version:</span>
+<span class="hl">        raise ValueError("active_version")</span>
+    self.db.execute("UPDATE agents SET state='retired' WHERE name=? AND version=?", (name, version))</pre>
+      </div>
+    </div>
+    <aside class="instructor" aria-label="Instructor notes">
+      <p><b>SAY</b> Open the registry. A definition is validated against AGENT_SCHEMA before anything is stored: kind, description, owner, allowed tools, skills, prompt and context budget, with no additional properties. So a definition that smuggles in an api_key field fails as invalid_definition, and an allowed tool the platform does not know, such as shell_exec, fails as unknown_tool. The content hash is the SHA-256 of the canonical JSON. Registering identical content again is harmless; different content under an existing version fails as immutable_definition. Lifecycle is kept apart from content: one version per name is active, any non-retired version can be activated, and the active version cannot be retired. Ask learners what a retired version still means for runs that already used it.</p>
+      <p><b>Explain the choice</b> Validation and immutability happen at registration, before any run exists, so a malformed or rewritten definition never reaches a worker. Keeping lifecycle state outside the hashed content lets operators activate and retire versions without changing what a version means.</p>
+      <p><b>PAUSE</b> Have learners identify the boundary in their agent's change and explain the expected failure behaviour. Compare it with the reference excerpt before accepting the change.</p>
+    </aside>
+    <details class="askgroup"><summary><span class="self">Ask yourself</span><span class="room">Ask the room</span> · 3 questions</summary><div class="askbody">
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">Why is the lifecycle state not part of the content hash?</p>
+      <details><summary>Show the answer</summary><p>Activating or retiring is an operational decision about the same content. If state were hashed, retiring version 1 would change its identity and break the link between old runs and the definition they actually used.</p></details></div>
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">Version 1 of single is retired. Which runs does that affect?</p>
+      <details><summary>Show the answer</summary><p>Only future ones: version 1 can no longer run or be activated. Runs that already used it keep its number and hash, and you can still read the definition they ran with. Retiring is not deleting.</p></details></div>
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">Why does the check expect <code>unknown_tool</code> for <code>shell_exec</code>, and not <code>invalid_definition</code>?</p>
+      <details><summary>Show the answer</summary><p>Because the two refusals mean different things: the definition is well formed, but it asks for a capability the platform does not offer. If your schema listed the tools as an enum, the schema would refuse it first and the reviewer would lose that distinction.</p></details></div>
+    </div></details>
+  </div>
+</section>
+
+<section class="ch" id="pin">
+  <p class="eyebrow"><span>Remote agents</span></p>
+  <h2>Pin the card once; compare it on every call</h2>
+  <div class="stack">
+    <p class="lede" style="margin-top:0">In Session 07 your client trusted whatever card answered. Now the platform registers the specialist once: it fetches the card, hashes it and pins the hash with the URL. A different card under the same name is refused unless someone explicitly accepts it after review. At run time the client fetches the card again and compares it with the pin before it creates a client, so a card swapped after registration stops the run instead of quietly redirecting it. Discovery by skill finds local and remote agents together.</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 900 424" role="img" aria-label="Pinning a remote agent. At registration, once: fetch the card from its well-known address, hash it with SHA-256 over canonical JSON, and pin the name, URL, card and hash. A different card under the same name later is refused as agent_card_changed unless a reviewed acceptance says so. At every call: a team run that needs runbooks work fetches the card again, hashes it the same way, and compares it with the pin before any client exists; if equal it sends the task as a remote child run, if not it fails with agent_card_changed and the run stops. Discovery by skill: discover runbooks returns the pinned runbook-specialist; discover incident-investigation returns the active local single and team.">
+          <text class="tag" x="20" y="40">AT REGISTRATION · ONCE</text>
+          <rect class="box" x="20" y="54" width="200" height="62" rx="8"/>
+          <text class="lbl" x="34" y="78">Fetch the card</text>
+          <text class="small" x="34" y="100">GET /.well-known/…</text>
+          <path class="ink" d="M220 85 H242"/><path class="arrowhead" d="M246 85 l-8 -5 v10z"/>
+          <rect class="today" x="250" y="54" width="200" height="62" rx="8"/>
+          <text class="lbl" x="264" y="78">Hash it</text>
+          <text class="small" x="264" y="100">SHA-256, canonical JSON</text>
+          <path class="ink" d="M450 85 H472"/><path class="arrowhead" d="M476 85 l-8 -5 v10z"/>
+          <rect class="done" x="480" y="54" width="200" height="62" rx="8"/>
+          <text class="donetxt" x="494" y="78">Pin it</text>
+          <text class="small" x="494" y="100">name, URL, card, hash</text>
+          <rect class="fail" x="712" y="54" width="168" height="62" rx="8"/>
+          <text class="lbl" x="724" y="78">Another card later</text>
+          <text class="errlbl" x="724" y="100">agent_card_changed</text>
+          <path class="ink" d="M708 85 H688"/><path class="arrowhead" d="M684 85 l8 -5 v10z"/>
+          <text class="small" x="712" y="138">unless a reviewed</text>
+          <text class="small" x="712" y="156">acceptance says so</text>
+          <text class="tag apptag" x="20" y="200">AT EVERY CALL</text>
+          <rect class="box" x="20" y="214" width="200" height="62" rx="8"/>
+          <text class="lbl" x="34" y="238">A team run</text>
+          <text class="small" x="34" y="260">needs runbooks work</text>
+          <path class="ink" d="M220 245 H242"/><path class="arrowhead" d="M246 245 l-8 -5 v10z"/>
+          <rect class="box" x="250" y="214" width="200" height="62" rx="8"/>
+          <text class="lbl" x="264" y="238">Fetch the card again</text>
+          <text class="small" x="264" y="260">the same way, hashed</text>
+          <path class="ink" d="M450 245 H472"/><path class="arrowhead" d="M476 245 l-8 -5 v10z"/>
+          <rect class="gate" x="480" y="214" width="200" height="62" rx="8"/>
+          <text class="lbl" x="494" y="238">Equal to the pin?</text>
+          <text class="small" x="494" y="260">before any client exists</text>
+          <path class="ink" d="M680 245 H704"/><path class="arrowhead" d="M708 245 l-8 -5 v10z"/>
+          <rect class="done" x="712" y="214" width="168" height="62" rx="8"/>
+          <text class="donetxt" x="724" y="238">Send the task</text>
+          <text class="small" x="724" y="260">a remote child run</text>
+          <path class="err" d="M580 276 V318"/>
+          <text class="errlbl" x="592" y="312">no: agent_card_changed, the run stops</text>
+          <text class="tag" x="20" y="360">DISCOVERY BY SKILL</text>
+          <text class="inktxt" x="20" y="384">discover("runbooks") → runbook-specialist (remote, pinned)</text>
+          <text class="inktxt" x="20" y="406">discover("incident-investigation") → single, team (active local versions)</text>
+        </svg>
+      </div>
+      <figcaption>The first registration is trust on first use: nobody reviews the card the platform pins. Hash the card the same way both times, or every call looks like a changed card.</figcaption>
+    </figure>
+    <div class="two">
+      <div class="excerpt">
+        <div class="src">pin at registration, refuse a changed card · agentic_platform/registry.py · lines 83–90 at lesson-08</div>
+<pre>def register_remote(self, name, url, card, accept_change=False):
+    """Pin an A2A Agent Card; a changed card needs an explicit review decision."""
+<span class="hl">    sha = digest(card)</span>
+<span class="hl">    old = self.db.execute("SELECT sha256 FROM remote_agents WHERE name=?", (name,)).fetchone()</span>
+<span class="hl">    if old and old[0] != sha and not accept_change:</span>
+<span class="hl">        raise ValueError("agent_card_changed")</span>
+    self.db.execute("INSERT OR REPLACE INTO remote_agents VALUES (?,?,?,?)", (name, url, json.dumps(card), sha))
+    return self.remote(name)</pre>
+      </div>
+      <div class="excerpt">
+        <div class="src">compare with the pin before creating a client · agent_runtime/a2a_client.py · lines 14–28 at lesson-08</div>
+<pre>async def fetch_card(url):
+    """Read the public Agent Card so the platform registry can pin it."""
+    async with httpx.AsyncClient(timeout=10) as http:
+        return card_dict(await A2ACardResolver(http, base_url=url).get_agent_card())
+
+
+<span class="hl">async def discover_client(http, url, streaming=True, polling=False, pinned=None):</span>
+    card = await A2ACardResolver(http, base_url=url).get_agent_card()
+<span class="hl">    if pinned:</span>
+<span class="hl">        from agentic_platform.registry import digest</span>
+<span class="hl">        if digest(card_dict(card)) != pinned:</span>
+<span class="hl">            raise ValueError("agent_card_changed")</span>
+    if not any(skill.id == "runbooks" for skill in card.skills):
+        raise ValueError("unsupported_capability")
+    return ClientFactory(ClientConfig(httpx_client=http, streaming=streaming, polling=polling)).create(card)</pre>
+      </div>
+    </div>
+    <figure>
+      <img class="shot" src="console-registry-pinned.png" width="1280" height="625" alt="The reference console&#x27;s Registry view as demo-astro: the three seeded definitions at version 1, all active, with owner, tools, skills and a short SHA-256, and below them one remote agent, runbook-specialist, at http://127.0.0.1:8790 with the runbooks skill and its pinned card hash">
+      <figcaption>The reference console's Registry view with the specialist pinned: the platform was started with the specialist's URL configured. Without it the Remote agents section is empty. Your view will look different; it should show the same facts.</figcaption>
+    </figure>
+    <aside class="instructor" aria-label="Instructor notes">
+      <p><b>SAY</b> In Session 07 the team discovered the runbook specialist at request time and trusted whatever card came back. Now the platform registers the remote agent once: fetch_card reads the public card, and register_remote stores the URL, the card and its SHA-256. A later registration with a different card fails as agent_card_changed unless someone explicitly accepts the change after review. At run time discover_client fetches the card again and compares its digest with the pin before creating a client, so a card swapped after registration stops the run instead of silently redirecting work. Discovery by skill returns active local agents and pinned remote agents together. Be honest about the limit: the first registration is trust on first use, with no human review. Keep the specialist on the offline mock provider in every demonstration: the Groq key belongs to the platform process alone.</p>
+      <p><b>Explain the choice</b> Pinning turns a mutable discovery document into a reviewed dependency. Checking the pin again at call time closes the gap between registration and use, which is exactly where a card substitution would otherwise go unnoticed.</p>
+      <p><b>PAUSE</b> Have learners identify the boundary in their agent's change and explain the expected failure behaviour. Compare it with the reference excerpt before accepting the change.</p>
+    </aside>
+    <details class="askgroup"><summary><span class="self">Ask yourself</span><span class="room">Ask the room</span> · 3 questions</summary><div class="askbody">
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">Why check the pin at run time if registration already rejects a changed card?</p>
+      <details><summary>Show the answer</summary><p>Registration only sees the card as it was on that day. The remote service can change its card later; the runtime comparison is what stops a run from following the changed card.</p></details></div>
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">The specialist restarts on another port and its card's URL changes. What happens to the next team run, and what should the operator do?</p>
+      <details><summary>Show the answer</summary><p>The fetched card no longer matches the pin, so the run stops with <code>agent_card_changed</code>. The operator compares the pinned and fetched cards, and accepts the change only if it is expected; the third recovery prompt is for this. Removing the run-time check would hide exactly the change it exists to catch.</p></details></div>
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">What does the pin not protect against?</p>
+      <details><summary>Show the answer</summary><p>The first registration: whatever card answered that day is trusted without review. And anything the card does not describe, such as how the service behaves. A pin proves the card is the one you registered, not that the agent is honest.</p></details></div>
+    </div></details>
+  </div>
+</section>
+
+<section class="ch" id="core">
+  <p class="eyebrow"><span>Platform core</span></p>
+  <h2>Resolve, record, then run: one submission, in order</h2>
+  <div class="stack">
+    <p class="lede" style="margin-top:0">A request carries a bearer credential and a small body: the incident, the agent's name and, optionally, a version. The platform maps the credential to a tenant and a role, resolves the definition, refuses a retired version or a remediator for anyone but an operator, builds the run's <code>Context</code> from the definition's tools, and saves the queued run with the definition before any work starts. A worker then claims the run's lease. Every later route loads the run within the caller's tenant only.</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 900 380" role="img" aria-label="One submission, in order. Who is asking: the bearer credential maps to a tenant and a role, and none or an unknown one gets 401. Which definition: the registry returns the requested version or the active one. May it run: a retired version gets 400, and the remediator submitted by an analyst gets 403. Context: built by the platform, with the tools from the definition. Queued run: saved with the definition&#x27;s name, version and hash before any work. Then the run&#x27;s lease is claimed, a second claim is refused, and a worker runs it, saving events as it goes. Afterwards every route loads within the caller&#x27;s tenant: GET /runs/{id} as astro returns status, version, hash and children; the same ID as locomotive returns 404 run_not_found; a decision needs an operator, and a stale action key gets 409. The body carries only the incident, the agent and a version, never a tenant, a role or a tool list.">
+          <text class="tag" x="20" y="40">ONE SUBMISSION, IN ORDER</text>
+          <rect class="gate" x="20" y="54" width="160" height="84" rx="8"/>
+          <text class="lbl" x="32" y="78">Who is asking?</text>
+          <text class="small" x="32" y="98">token → tenant, role</text>
+          <text class="errlbl" x="32" y="118">unknown: 401</text>
+          <path class="ink" d="M180 96 H196"/><path class="arrowhead" d="M200 96 l-8 -5 v10z"/>
+          <rect class="box" x="204" y="54" width="160" height="84" rx="8"/>
+          <text class="lbl" x="216" y="78">Which definition?</text>
+          <text class="small" x="216" y="98">asked-for version,</text>
+          <text class="small" x="216" y="116">or the active one</text>
+          <path class="ink" d="M364 96 H380"/><path class="arrowhead" d="M384 96 l-8 -5 v10z"/>
+          <rect class="gate" x="388" y="54" width="160" height="84" rx="8"/>
+          <text class="lbl" x="400" y="78">May it run?</text>
+          <text class="small" x="400" y="98">retired version: 400</text>
+          <text class="small" x="400" y="118">remediator: operator</text>
+          <path class="ink" d="M548 96 H564"/><path class="arrowhead" d="M568 96 l-8 -5 v10z"/>
+          <rect class="act" x="572" y="54" width="150" height="84" rx="8"/>
+          <text class="lbl" x="584" y="78">Context</text>
+          <text class="small" x="584" y="98">from the platform</text>
+          <text class="small" x="584" y="118">definition's tools</text>
+          <path class="ink" d="M722 96 H738"/><path class="arrowhead" d="M742 96 l-8 -5 v10z"/>
+          <rect class="done" x="746" y="54" width="134" height="84" rx="8"/>
+          <text class="donetxt" x="758" y="78">Queued run</text>
+          <text class="small" x="758" y="98">saved with name,</text>
+          <text class="small" x="758" y="118">version, hash</text>
+          <path class="ink" d="M813 138 V176 H720"/><path class="arrowhead" d="M716 176 l8 -5 v10z"/>
+          <rect class="gate" x="540" y="156" width="176" height="52" rx="8"/>
+          <text class="lbl" x="552" y="178">Claim the lease</text>
+          <text class="small" x="552" y="198">second claim: refused</text>
+          <path class="ink" d="M540 182 H474"/><path class="arrowhead" d="M470 182 l8 -5 v10z"/>
+          <rect class="think" x="310" y="156" width="160" height="52" rx="8"/>
+          <text class="lbl" x="322" y="178">Worker runs it</text>
+          <text class="small" x="322" y="198">saving its events</text>
+          <text class="tag apptag" x="20" y="254">AFTERWARDS, EVERY ROUTE LOADS WITHIN THE CALLER'S TENANT</text>
+          <rect class="box" x="20" y="268" width="270" height="62" rx="8"/>
+          <text class="lbl" x="34" y="292">GET /runs/{id} · astro</text>
+          <text class="small" x="34" y="314">status, version, hash, children</text>
+          <rect class="fail" x="310" y="268" width="270" height="62" rx="8"/>
+          <text class="lbl" x="324" y="292">the same ID · locomotive</text>
+          <text class="errlbl" x="324" y="314">404 run_not_found</text>
+          <rect class="gate" x="600" y="268" width="280" height="62" rx="8"/>
+          <text class="lbl" x="614" y="292">decision · operator only</text>
+          <text class="errlbl" x="614" y="314">a stale action key: 409</text>
+          <text class="small" x="20" y="362">The body carries only the incident, the agent and a version: never a tenant, a role or a tool list.</text>
+        </svg>
+      </div>
+      <figcaption>The model never chooses its own tools, and the request never names a tenant: both come from application code. Another tenant's run is not found, rather than forbidden, so the API does not even confirm it exists.</figcaption>
+    </figure>
+    <div class="two">
+      <div class="excerpt">
+        <div class="src">submit: resolve, refuse, build the context, save, launch · agentic_platform/platform.py · lines 81–99 at lesson-08</div>
+<pre>def submit(self, tenant, role, incident_id, agent="single", version=None):
+<span class="hl">    config = self.registry.get(agent, version)</span>
+<span class="hl">    if config["state"] == "retired":</span>
+<span class="hl">        raise ValueError("retired_version")</span>
+<span class="hl">    if config["spec"]["kind"] == "remediator" and role != "operator":</span>
+<span class="hl">        raise PermissionError("operator_required")</span>
+<span class="hl">    context = Context(tenant=tenant, role=role, allowed=tuple(config["spec"]["allowed"]))</span>
+    run = Run(context, [{"role": "system", "content": config["spec"]["prompt"]},
+                       {"role": "user", "content": f"Investigate {incident_id} payments latency"}],
+<span class="hl">              status="queued", configuration=config)</span>
+<span class="hl">    self.store.save(run)</span>
+<span class="hl">    self.launch(tenant, context.run_id)</span>
+    return context.run_id
+
+def launch(self, tenant, run_id):
+<span class="hl">    self.store.claim(tenant, run_id, self.owner)</span>
+    key = (tenant, run_id)
+    self.tasks[key] = asyncio.create_task(self._execute(tenant, run_id))
+    return self.tasks[key]</pre>
+      </div>
+      <div class="excerpt">
+        <div class="src">a durable lease: one owner at a time · agent_runtime/durable.py · lines 17–26 at lesson-08</div>
+<pre>def claim(self, tenant, run_id, owner, seconds=30):
+<span class="hl">    self.db.execute("BEGIN IMMEDIATE")</span>
+    try:
+<span class="hl">        row = self.db.execute("SELECT owner,expires FROM leases WHERE tenant=? AND run_id=?", (tenant,run_id)).fetchone()</span>
+<span class="hl">        if row and row[1] &gt; time.time():</span>
+<span class="hl">            raise ValueError("run_already_owned")</span>
+<span class="hl">        self.db.execute("INSERT OR REPLACE INTO leases VALUES (?,?,?,?)", (tenant,run_id,owner,time.time()+seconds))</span>
+        self.db.execute("COMMIT")
+    except BaseException:
+        self.db.execute("ROLLBACK"); raise</pre>
+      </div>
+    </div>
+    <p class="muted">When a pinned remote agent offers the <code>runbooks</code> skill, the reference's team sends its runbooks work there through <code>RemoteSpecialist</code> with the pinned hash, and saves the remote call as a child run of the team's run (<code>HybridSupervisor</code> in <code>agentic_platform/platform.py</code>). No check covers it: summary step 5 shows it in the console.</p>
+    <figure>
+      <img class="shot" src="console-run-team.png" width="1280" height="710" alt="The reference console&#x27;s run detail for a completed team run: the answer citing log-astro-001 and rb-pool-v1, the event timeline with two delegate calls and a delegation summary, and two child runs, remote_runbooks and logs, 55 fixture tokens each, with the definition team@1 and its full SHA-256 below">
+      <figcaption>A team run in the reference console with the specialist pinned: one child ran in your process (logs), the other in the specialist's (remote_runbooks). Below: the definition it ran, team@1, and its hash. Token counts are fixture teaching metrics.</figcaption>
+    </figure>
+    <aside class="instructor" aria-label="Instructor notes">
+      <p><b>SAY</b> Follow one submission. The API maps the bearer credential to a tenant and a role; the body carries only the incident ID, the agent name and an optional version. submit resolves the definition from the registry, refuses a retired version and requires an operator for the remediator kind. Application code builds Context from the definition's allowed tools, so the model never chooses its own permissions. The resolved definition, with version and hash, is saved on the queued run before work starts. launch then claims a durable lease, and a second claim fails as run_already_owned. The lifecycle endpoints keep the same boundaries: inspect loads only within the caller's tenant, decisions need an operator and the current action key, and resume goes back through the lease. When a pinned remote agent offers the runbooks skill, the team's runbooks child goes to it through RemoteSpecialist with the pinned hash, and the remote call is recorded as a child run of the team's run. Until Verify sets LESSON to 8 the demonstration's check fails for one reason only: the Overview still lists the registry as planned.</p>
+      <p><b>Explain the choice</b> Recording the resolved definition keeps each result reproducible after the registry moves on. The lease decides who executes a run; it complements the Session 05 effect ledger rather than replacing it. Handlers are async because a synchronous handler would run in a thread pool and race the workers on the shared SQLite connection; a test enforces this.</p>
+      <p><b>PAUSE</b> Have learners identify the boundary in their agent's change and explain the expected failure behaviour. Compare it with the reference excerpt before accepting the change.</p>
+    </aside>
+    <details class="askgroup"><summary><span class="self">Ask yourself</span><span class="room">Ask the room</span> · 3 questions</summary><div class="askbody">
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">Why does inspecting another tenant's run return 404 rather than 403?</p>
+      <details><summary>Show the answer</summary><p>A 403 would confirm that the run exists. Loading only within the caller's tenant means another tenant's run is simply not found, so the API reveals nothing about it.</p></details></div>
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">Why save the queued run with its definition before a worker starts?</p>
+      <details><summary>Show the answer</summary><p>So the record exists even if the worker never starts or dies on the first step, and so the run says which definition it was meant to run, whatever the registry looks like by the time the worker picks it up.</p></details></div>
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">What does the lease protect, and what does it not?</p>
+      <details><summary>Show the answer</summary><p>It stops two workers from running the same run at once. It does not make an external effect happen once: that is still the Session 05 effects ledger and the exact approval. And a lease that expires while its worker still works can let a second worker in, which is why real platforms renew leases.</p></details></div>
+    </div></details>
+  </div>
+</section>
+
+<section class="ch" id="console">
+  <p class="eyebrow"><span>Console</span></p>
+  <h2>A window, not a back door</h2>
+  <div class="stack">
+    <p class="lede" style="margin-top:0">The console has been static files served by the platform since Session 02: an HTML shell, one stylesheet and ES modules, with no build step and nothing from another origin. Two layers keep it safe. A strict Content-Security-Policy lets the browser run only scripts from the platform's own origin and nothing inline. And every value from the API, including model answers, tool evidence and event details, is rendered as text by one element helper. The views call the same API with the signed-in credential, so each identity sees only its tenant, and operator controls appear only for operators while the server still enforces them.</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 900 400" role="img" aria-label="The console&#x27;s two layers. Left, the browser at the platform&#x27;s /console address: an HTML shell, a stylesheet and ES modules, all from the same origin with no build step and no CDN; the h helper turns every value into a text node, never markup, so an answer that contains an img tag with an onerror handler is shown as those characters and not run; operator buttons are drawn only for the operator role, which is usability; the signed-in credential stays in sessionStorage. Right, the platform&#x27;s API: the /console responses carry a Content-Security-Policy of default-src none, script-src self, frame-ancestors none and more; GET /runs with the bearer returns the caller&#x27;s tenant only; an analyst&#x27;s POST to activate a version gets 403 operator_required even if they call it without the button; every handler is async def, sharing one SQLite connection with no threads.">
+          <rect class="winbody" x="20" y="20" width="400" height="360" rx="10"/>
+          <path class="winbar" d="M30 20 H410 Q420 20 420 30 V46 H20 V30 Q20 20 30 20 Z"/>
+          <path class="winrule" d="M20 46 H420"/>
+          <circle class="windot" cx="34" cy="33" r="4"/>
+          <circle class="windot" cx="47" cy="33" r="4"/>
+          <circle class="windot" cx="60" cy="33" r="4"/>
+          <text class="wintitle" x="74" y="37">browser · http://127.0.0.1:8000/console/</text>
+          <rect class="winframe" x="20" y="20" width="400" height="360" rx="10"/>
+          <rect class="box" x="36" y="62" width="368" height="52" rx="8"/>
+          <text class="lbl" x="50" y="84">An HTML shell, a stylesheet, ES modules</text>
+          <text class="small" x="50" y="104">all from the same origin: no build step, no CDN</text>
+          <rect class="today" x="36" y="128" width="368" height="52" rx="8"/>
+          <text class="lbl" x="50" y="150">h(tag, attrs, ...children)</text>
+          <text class="small" x="50" y="170">a value becomes a text node, never markup</text>
+          <rect class="box" x="36" y="194" width="368" height="70" rx="8"/>
+          <text class="lbl" x="50" y="216">An answer that contains markup</text>
+          <text class="tooltxt" x="50" y="236">&lt;img src=x onerror=alert(1)&gt;</text>
+          <text class="small" x="50" y="254">is shown as those characters, not run</text>
+          <rect class="gate" x="36" y="278" width="368" height="52" rx="8"/>
+          <text class="lbl" x="50" y="300">Operator buttons</text>
+          <text class="small" x="50" y="320">drawn only for role operator: usability</text>
+          <text class="small" x="36" y="360">the signed-in credential stays in sessionStorage</text>
+          <rect class="winbody" x="560" y="20" width="320" height="360" rx="10"/>
+          <path class="winbar" d="M570 20 H870 Q880 20 880 30 V46 H560 V30 Q560 20 570 20 Z"/>
+          <path class="winrule" d="M560 46 H880"/>
+          <circle class="windot" cx="574" cy="33" r="4"/>
+          <circle class="windot" cx="587" cy="33" r="4"/>
+          <circle class="windot" cx="600" cy="33" r="4"/>
+          <text class="wintitle" x="614" y="37">the platform's API</text>
+          <rect class="winframe" x="560" y="20" width="320" height="360" rx="10"/>
+          <rect class="gate" x="576" y="62" width="288" height="70" rx="8"/>
+          <text class="lbl" x="590" y="84">Response headers on /console</text>
+          <text class="small" x="590" y="104">default-src 'none'; script-src 'self'</text>
+          <text class="small" x="590" y="122">frame-ancestors 'none' …</text>
+          <rect class="box" x="576" y="146" width="288" height="52" rx="8"/>
+          <text class="lbl" x="590" y="168">GET /runs · Bearer …</text>
+          <text class="small" x="590" y="188">the caller's tenant only</text>
+          <rect class="gate" x="576" y="212" width="288" height="52" rx="8"/>
+          <text class="lbl" x="590" y="234">POST …/activate · analyst</text>
+          <text class="errlbl" x="590" y="254">403 operator_required</text>
+          <rect class="box" x="576" y="278" width="288" height="52" rx="8"/>
+          <text class="lbl" x="590" y="300">every handler: async def</text>
+          <text class="small" x="590" y="320">one SQLite connection, no threads</text>
+          <path class="ink" d="M420 90 H552"/><path class="arrowhead" d="M556 90 l-8 -5 v10z"/>
+          <text class="segtxt free" x="488" y="80" text-anchor="middle">GET /console/</text>
+          <path class="ink" d="M556 172 H424"/><path class="arrowhead" d="M420 172 l8 -5 v10z"/>
+          <text class="segtxt free" x="488" y="162" text-anchor="middle">JSON</text>
+          <path class="err" d="M420 238 H552"/><path class="errhead" d="M556 238 l-8 -5 v10z"/>
+          <text class="small" x="488" y="228" text-anchor="middle">a hidden button,</text>
+          <text class="small" x="488" y="254" text-anchor="middle">called anyway</text>
+        </svg>
+      </div>
+      <figcaption>Hiding a button is usability; the API's 403 is the control. A test reads every console script for HTML sinks, eval and external URLs, so an agent that reaches for innerHTML fails the check pack.</figcaption>
+    </figure>
+    <div class="two">
+      <div class="excerpt">
+        <div class="src">the element helper: values become text nodes · agentic_platform/console/app.js · lines 8–21 at lesson-08</div>
+<pre>export function h(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (value === undefined || value === null || value === false) continue;
+<span class="hl">    if (key.startsWith("on")) node.addEventListener(key.slice(2), value);</span>
+<span class="hl">    else if (key === "class") node.className = value;</span>
+<span class="hl">    else node.setAttribute(key, value === true ? "" : String(value));</span>
+  }
+  for (const child of children.flat()) {
+    if (child === undefined || child === null || child === false) continue;
+<span class="hl">    node.append(child instanceof Node ? child : document.createTextNode(String(child)));</span>
+  }
+  return node;
+}</pre>
+      </div>
+      <div class="excerpt">
+        <div class="src">the policy, on every console response · agentic_platform/api.py · lines 80–88 at lesson-08</div>
+<pre>@app.middleware("http")
+async def console_headers(request, call_next):
+    response = await call_next(request)
+<span class="hl">    if request.url.path.startswith("/console"):</span>
+<span class="hl">        response.headers["Content-Security-Policy"] = CONSOLE_CSP</span>
+<span class="hl">        response.headers["X-Content-Type-Options"] = "nosniff"</span>
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Cache-Control"] = "no-store"
+    return response</pre>
+      </div>
+    </div>
+    <aside class="instructor" aria-label="Instructor notes">
+      <p><b>SAY</b> Since Session 02 the console has been static files served by the platform at /console: an HTML shell, one stylesheet and ES modules, with no build step and no external scripts. A middleware adds a strict Content-Security-Policy: scripts, styles and connections from the same origin only, no inline script and no framing. Now look at h(). Every API value, including model answers, tool evidence and event details, becomes a text node or an attribute value; nothing is assigned to innerHTML, and a test searches every console script for HTML injection sinks, eval and external URLs. Views call the same API with the signed-in credential, so runs are tenant-scoped, and Activate, Approve and Deny appear only for an operator while the server enforces the same rule.</p>
+      <p><b>Explain the choice</b> Model output and tool evidence are attacker-influenced text. Rendering them as text nodes under a policy that forbids inline script gives two independent layers against injected markup, and a console that uses only the public API cannot see more than its user.</p>
+      <p><b>PAUSE</b> Have learners identify the boundary in their agent's change and explain the expected failure behaviour. Compare it with the reference excerpt before accepting the change.</p>
+    </aside>
+    <details class="askgroup"><summary><span class="self">Ask yourself</span><span class="room">Ask the room</span> · 3 questions</summary><div class="askbody">
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">If the API already enforces the operator check, why hide the buttons, and why not rely on hiding alone?</p>
+      <details><summary>Show the answer</summary><p>Hiding them is usability: analysts do not see actions they cannot take. It is not a control, because anyone can call the API directly. The server-side operator check is the real boundary.</p></details></div>
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">A model answer contains <code>&lt;img src=x onerror=alert(1)&gt;</code>. What does the console show, and which two things stop it from running?</p>
+      <details><summary>Show the answer</summary><p>Those characters, as text. The element helper never parses a value as HTML, and even if a view did, the policy allows no inline script. Two independent layers: either alone would stop this one.</p></details></div>
+      <div class="ask"><span class="label"><span class="self">Ask yourself</span><span class="room">Ask the room</span></span><p class="q">Why does the console keep its credential in <code>sessionStorage</code> and not in the page's URL?</p>
+      <details><summary>Show the answer</summary><p>A URL ends up in history, logs and Referer headers; session storage stays in the tab and goes when it closes. The demo credentials are fixed strings for loopback only; Session 10 replaces them with short-lived signed tokens.</p></details></div>
+    </div></details>
+  </div>
+</section>
+
+<section class="ch" id="build">
+  <p class="eyebrow"><span>Guided build</span></p>
+  <h2>How you build it: four bounded prompts</h2>
+  <div class="prose">
+    <p>The instructor shows each prompt and the change it produces; you run the same prompt in your own project, in the same order, and judge the result before moving on. Your coding agent writes the code and runs the checks.</p>
+    <p class="muted">Rule for the whole build: a coding agent saying "done" is not evidence. Look at the diff and at the check output.</p>
+  </div>
+  <div class="stack">
+    <nav class="route" id="route" aria-label="Build route">
+      <a href="#prepare">Prepare</a><span class="arr" aria-hidden="true">→</span><a href="#orient">Add the check pack</a><span class="arr" aria-hidden="true">→</span><a href="#step1">Build 1</a><span class="arr" aria-hidden="true">→</span><a href="#step2">Build 2</a><span class="arr" aria-hidden="true">→</span><a href="#step3">Build 3</a><span class="arr" aria-hidden="true">→</span><a href="#step4">Build 4</a><span class="arr" aria-hidden="true">→</span><a href="#exercise">Exercise</a><span class="arr" aria-hidden="true">→</span><a href="#verify">Verify</a><span class="arr" aria-hidden="true">→</span><a href="#review">Review</a>
+    </nav>
+  </div>
+
+  <div class="links">
+    <a href="https://github.com/maxvpavlov/ciklum-innovate-l3-2026/tree/main/learner-kit/lessons/08"><span class="q">Session 08 kit</span><span class="mono">learner-kit/lessons/08</span><span class="muted">check pack and what the checks rely on</span></a>
+    <a href="https://github.com/maxvpavlov/ciklum-innovate-l3-2026/blob/main/L3%202026%20Agentic%20Platform%20Instructor%20Materials/incident-platform/LEARNER_PROMPTS.md#08-platform-core-agent-registry-and-console"><span class="q">Every session's prompts</span><span class="mono">LEARNER_PROMPTS.md</span><span class="muted">the same prompts, in one file</span></a>
+    <a href="https://maxvpavlov.github.io/ciklum-innovate-l3-2026/lesson-07/"><span class="q">Session 07 page</span><span class="mono">maxvpavlov.github.io/…/lesson-07</span><span class="muted">the remote specialist</span></a>
+    <a href="https://maxvpavlov.github.io/ciklum-innovate-l3-2026/lesson-08-just-prompts/"><span class="q">Just the prompts</span><span class="mono">maxvpavlov.github.io/…/lesson-08-just-prompts</span><span class="muted">all nine in order, for after class</span></a>
+    <a href="https://maxvpavlov.github.io/ciklum-innovate-l3-2026/lesson-08/"><span class="q">This page</span><span class="mono">maxvpavlov.github.io/…/lesson-08</span><span class="muted">bookmark it for after class</span></a>
+  </div>
+
+  <div class="stack">
+    <h3>What you build today</h3>
+    <div class="stack" style="margin-top:0">
+      <div class="excerpt">
+        <div class="src">~/agentic-course/my-platform · after Session 08 (what you build or change today highlighted)</div>
+<pre><span class="hl">agentic_platform/registry.py         you build · versioned definitions, lifecycle, pinned remote agents</span>
+<span class="hl">agentic_platform/platform.py         you build · Platform: submit, lease, workers, wait, cancel</span>
+<span class="hl">agentic_platform/api.py              you change · the shell's routes, now on the platform</span>
+<span class="hl">agentic_platform/console/            you change · Registry and Approvals views, a fuller Runs</span>
+agentic_platform/blueprint.py        <span class="muted">given in Session 02, unchanged · lists "registry" as built from LESSON 8</span>
+<span class="hl">agent_runtime/a2a_client.py          you change · compare the card with its pin</span>
+agent_runtime/durable.py             <span class="muted">may change · somewhere to keep each run's lease</span>
+agent_runtime/core.py                <span class="muted">may change · a run records the definition it used</span>
+agent_runtime/supervisor.py          <span class="muted">may change · a hook to send runbooks work to the specialist</span>
+course/__init__.py                   <span class="muted">LESSON = 7, raised to 8 when verified</span>
+<span class="hl">course/labs/l08.py                   check pack · the Session 08 demonstration</span>
+<span class="hl">tests/test_lesson08.py               check pack · six new checks</span></pre>
+      </div>
+      <div class="prose" style="margin-top:0">
+        <p><b>The platform is yours from here.</b> The kit gives no files this time: the shell in <code>agentic_platform/</code> that you were given in Sessions 02 to 07 is now yours to extend, keeping its routes, its demo identities and its response shapes, which the two Lesson 02 shell tests still check. The Lesson 08 kit README lists the interfaces the checks import, <code>Platform</code> in <code>agentic_platform/platform.py</code> and <code>create_app</code> in <code>agentic_platform/api.py</code>, and, under "The checks also rely on these", the methods, routes, fields and codes they call. The files marked "may change" are one way to do it; your agent may choose others.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="terminal" id="prepare">
+    <div class="bar"><span class="switch">Switch to terminal · Prepare the workspace</span><span class="file">confirms lesson-07 · updates the course copy</span></div>
+    <div class="body">
+      <p class="goal">Start your coding agent in <code>~/agentic-course</code>. It reads your <code>AGENTS.md</code>, confirms your Session 07 work still passes and refreshes your read-only copy of the course repository, which now holds the Session 08 kit.</p>
+      <details class="fold"><summary><span class="show">Show prompt</span><span class="hide">Hide prompt</span></summary><div class="prompt" id="pP"><span class="pfx">PROMPT ▸ </span>Prepare my learner project for Lesson 08. Open my project repository in my course GitLab group on gitlab.ciklum.net, cloning it into ~/agentic-course/my-platform if it is not there, read its AGENTS.md first if it has one and follow it, and confirm it holds my completed lesson-07 work with all its checks passing. Update my read-only copy of the course repository in ~/agentic-course/course, cloning it from https://github.com/maxvpavlov/ciklum-innovate-l3-2026 if it is missing, and tell me the commit it was at before and after the update and which files under learner-kit/lessons/08 changed; its learner-kit folder is the course kit. Use the pinned Python 3.12 environment and the offline mock provider. Do not add this lesson's work yet. Report the project location, its current checkpoint, the test results and any missing prerequisites. Do not ask me to run terminal commands.</div><div class="expect"><span class="pfx">EXPECT ▸ </span>your project at lesson-07 with <b>31 passed</b>, the course copy's commit before and after, and the files that changed under <code>learner-kit/lessons/08</code>. No code changes.</div></details>
+      <div><button class="copy" type="button" data-copy="pP">Copy prompt</button></div>
+    </div>
+  </div>
+
+  <div class="terminal" id="orient">
+    <div class="bar"><span class="switch">Switch to terminal · Add the check pack</span><span class="file">the checks only · no implementation yet</span></div>
+    <div class="body">
+      <p class="goal">The agent copies the Session 08 checks into your project, shows which checks fail and why, and lists what they need from your code before writing any.</p>
+      <details class="fold"><summary><span class="show">Show prompt</span><span class="hide">Hide prompt</span></summary><div class="prompt" id="pO"><span class="pfx">PROMPT ▸ </span>Read learner-kit/lessons/08 in the course repository: its README, the given files and the check pack. Copy the whole given files and the check pack into my project exactly as the README says, without changing them, and commit that; a given definition that must be pasted into a module is added in the build step that creates or changes that module. Then run the tests and report what fails and why: at first this lesson's test file may fail to import, because the modules it needs do not exist yet. List the interfaces my code must provide, with the exact names, signatures, fields and error codes the tests use, and the capability they verify. Explain the implementation sequence before we begin. Do not write the implementation yet, and do not look for or use a finished solution.</div><div class="expect"><span class="pfx">EXPECT ▸ </span><code>tests/test_lesson08.py</code> and <code>course/labs/l08.py</code> committed; no given files. The full run stops at collection, <code>No module named 'agentic_platform.platform'</code>, and with <code>--ignore tests/test_lesson08.py</code> <b>31 pass</b>. The interfaces and the routes, fields and codes the tests use, and the four steps in order, with 36 passed and 1 failed expected after step 3 until Verify sets <code>LESSON = 8</code>.</div></details>
+      <div><button class="copy" type="button" data-copy="pO">Copy prompt</button></div>
+    </div>
+  </div>
+
+  <div class="terminal" id="step1">
+    <div class="bar"><span class="switch">Switch to terminal · Build step 1 of 4</span><span class="file">new file · agentic_platform/registry.py</span></div>
+    <div class="body">
+      <p class="goal">Validated, immutable, versioned definitions with an active version per agent, seeded with <code>single</code>, <code>team</code> and <code>remediator</code>. <a href="#registry">The registry</a>.</p>
+      <details class="fold"><summary><span class="show">Show prompt</span><span class="hide">Hide prompt</span></summary><div class="prompt" id="p1"><span class="pfx">PROMPT ▸ </span>For Lesson 08, continue in my learner project. Add an agent registry in agentic_platform/registry.py on the platform's SQLite file. Validate each definition against a strict schema, require known tools, store a SHA-256 content hash and reject different content under an existing version. Track one active version per agent, allow activating any non-retired version and refuse to retire the active one. Seed single, team and remediator at version 1: single and team advertise the skill incident-investigation, the remediator does not, and none of them advertises runbooks. Show the rejection codes for an unknown field, an unknown tool and an in-place rewrite. Do not pin remote agents or build the platform core, the run API or the console views yet: they are build steps 2 to 4. The Lesson 08 test file cannot import until build step 3 adds agentic_platform/platform.py: prove this step with a throwaway script outside tests/ and keep the earlier 31 checks passing. Build to the interfaces the Lesson 08 check pack uses, and do not edit the check pack or the given files. Preserve earlier behaviour, run relevant checks and show the change and observed evidence. Stop at this step.</div><div class="expect"><span class="pfx">EXPECT ▸ </span><code>agentic_platform/registry.py</code>, shown in a throwaway script: the refusals of an unknown field, an unknown tool and a rewrite (the reference calls them <code>invalid_definition</code>, <code>unknown_tool</code> and <code>immutable_definition</code>), the active version refused for retiring, a retired version refused for activating, and the three seeded definitions, of which <code>single</code> and <code>team</code> advertise <code>incident-investigation</code>. No pinning, platform core or API yet; still 31 passed with the Lesson 08 file ignored.</div></details>
+      <div><button class="copy" type="button" data-copy="p1">Copy prompt</button></div>
+    </div>
+  </div>
+
+  <div class="ask readcode"><span class="label">Read your code · after build step 1</span>
+    <p class="q">the registry, in your agentic_platform/registry.py</p>
+    <p class="hint">Open the file in your editor and answer these from your own code before you run the next prompt.</p>
+    <ol><li>Which fields does your schema allow, and what happens to one it does not know?</li><li>What exactly is hashed, and where is the active version kept?</li><li>What stops a retired version from running, and what stops the active one from being retired?</li></ol>
+    <details><summary>Show likely answers</summary><p>In the reference <code>AGENT_SCHEMA</code> allows kind, description, owner, allowed, skills, prompt, context_chars and provider_profile, with <code>additionalProperties: false</code>, so <code>api_key</code> fails as <code>invalid_definition</code>; the tools are checked against the platform's known tools separately, as <code>unknown_tool</code>. The hash is the SHA-256 of the definition's JSON with sorted keys; the active version lives in its own table, <code>active_versions</code>, and the state in a column outside the hashed body. <code>activate</code> refuses a retired version and <code>retire</code> refuses the active one; <code>submit</code> (step 3) refuses a retired version too.</p></details>
+    <p class="hint">Stuck? Ask your agent to point to the lines, not to explain them:</p>
+    <pre class="showme" id="rc1">Show me the lines in my project that answer these questions, with file names and line numbers. Point to the code only: do not change anything and do not explain it, I will.
+1. Which fields does your schema allow, and what happens to one it does not know?
+2. What exactly is hashed, and where is the active version kept?
+3. What stops a retired version from running, and what stops the active one from being retired?</pre>
+    <div><button class="copy" type="button" data-copy="rc1">Copy question</button></div>
+  </div>
+
+  <div class="terminal" id="step2">
+    <div class="bar"><span class="switch">Switch to terminal · Build step 2 of 4</span><span class="file">agentic_platform/registry.py · agent_runtime/a2a_client.py · pins</span></div>
+    <div class="body">
+      <p class="goal">Pin remote agents by their card&#39;s hash, find agents by skill, and compare the card with its pin before every call. <a href="#pin">Remote agents</a>.</p>
+      <details class="fold"><summary><span class="show">Show prompt</span><span class="hide">Hide prompt</span></summary><div class="prompt" id="p2"><span class="pfx">PROMPT ▸ </span>For Lesson 08, continue in my learner project. Register remote A2A agents by pinning the SHA-256 of their Agent Card, and refuse a changed card unless an explicit reviewed acceptance is given. Add discovery by skill across active local agents and pinned remote agents. Make the A2A client check the fetched card against the pin before creating a client, hashing the card the same way at registration and at call time. Demonstrate discovery for the runbooks skill and the refusal of a modified card against your Session 07 specialist, started with the given launcher on the offline mock provider: the Groq key belongs to the platform process alone. The Lesson 08 test file still cannot import: prove this step with a throwaway script outside tests/ and keep the earlier 31 checks passing. Build to the interfaces the Lesson 08 check pack uses, and do not edit the check pack or the given files. Preserve earlier behaviour, run relevant checks and show the change and observed evidence. Stop at this step.</div><div class="expect"><span class="pfx">EXPECT ▸ </span>against your Session 07 specialist, started with the given launcher on the mock: <code>discover(&quot;runbooks&quot;)</code> returning the pinned specialist; a changed card refused at registration (the reference calls it <code>agent_card_changed</code>) and accepted only with an explicit reviewed acceptance; the A2A client refusing a card that no longer matches its pin, before any task. The card hashed the same way at registration and at call time. Still 31 passed with the Lesson 08 file ignored.</div></details>
+      <div><button class="copy" type="button" data-copy="p2">Copy prompt</button></div>
+    </div>
+  </div>
+
+  <div class="ask readcode"><span class="label">Read your code · after build step 2</span>
+    <p class="q">the pin, in your agentic_platform/registry.py and agent_runtime/a2a_client.py</p>
+    <p class="hint">Open the file in your editor and answer these from your own code before you run the next prompt.</p>
+    <ol><li>What is hashed when a card is pinned, and is it hashed the same way when the client fetches it again?</li><li>What must a caller pass to accept a changed card, and who should be allowed to?</li><li>Where does the client compare the card with the pin, and is that before or after it creates the A2A client?</li></ol>
+    <details><summary>Show likely answers</summary><p>In the reference both sides hash the card as a dict (the SDK's card turned into JSON fields with <code>MessageToDict</code>) with the same <code>digest</code> function; hashing the raw bytes on one side and a parsed dict on the other would make every call look changed. <code>register_remote(..., accept_change=True)</code> replaces the pin; nothing in the platform exposes that to anyone yet, which is the honest place for a review step. <code>discover_client(..., pinned=...)</code> compares the digests first and raises <code>agent_card_changed</code> before <code>ClientFactory</code> creates a client.</p></details>
+    <p class="hint">Stuck? Ask your agent to point to the lines, not to explain them:</p>
+    <pre class="showme" id="rc2">Show me the lines in my project that answer these questions, with file names and line numbers. Point to the code only: do not change anything and do not explain it, I will.
+1. What is hashed when a card is pinned, and is it hashed the same way when the client fetches it again?
+2. What must a caller pass to accept a changed card, and who should be allowed to?
+3. Where does the client compare the card with the pin, and is that before or after it creates the A2A client?</pre>
+    <div><button class="copy" type="button" data-copy="rc2">Copy question</button></div>
+  </div>
+
+  <div class="terminal" id="step3">
+    <div class="bar"><span class="switch">Switch to terminal · Build step 3 of 4</span><span class="file">new · agentic_platform/platform.py · agentic_platform/api.py on the platform</span></div>
+    <div class="body">
+      <p class="goal">The platform core and the run API: resolve, record, lease and run, behind the shell&#39;s routes. <a href="#core">Platform core</a>.</p>
+      <details class="fold"><summary><span class="show">Show prompt</span><span class="hide">Hide prompt</span></summary><div class="prompt" id="p3"><span class="pfx">PROMPT ▸ </span>For Lesson 08, continue in my learner project. Build the platform core in agentic_platform/platform.py and the run API in agentic_platform/api.py, replacing the shell's in-memory runs while keeping its routes, demo identities and response shapes. Submission resolves the requested or active definition, refuses retired versions, requires an operator for the remediator, builds the context in application code and saves the queued run with the resolved definition before launch. Claim a durable lease per run. Expose submit, list, inspect, cancel, decision and resume bound to the authenticated tenant, with 404 for another tenant's run and a conflict for a stale action key. Keep every handler asynchronous, because workers and handlers share one SQLite connection. When a remote URL is configured, register the specialist at startup, and let a team run send its runbooks work to the pinned remote agent with the runbooks skill, recorded as a child run. Show both configurations completing with their recorded version and hash. Leave the console views for build step 4, and leave LESSON in course/__init__.py for the Verify prompt: until then the demonstration's check fails only because the Overview lists the registry as planned. Build to the interfaces the Lesson 08 check pack uses, and do not edit the check pack or the given files. Preserve earlier behaviour, run relevant checks and show the change and observed evidence. Stop at this step.</div><div class="expect"><span class="pfx">EXPECT ▸ </span><code>agentic_platform/platform.py</code> with <code>Platform</code>, and <code>agentic_platform/api.py</code> serving the same routes from it: single and team completing through <code>POST /runs</code>, each recording definition version 1 and its hash, the team with two child runs; 404 for another tenant's run, 409 for a stale action key, a second lease claim refused; the specialist registered at startup when its URL is configured. The suite now imports: <b>36 passed, 1 failed</b>, the demonstration, only because the Overview still lists the registry as planned. <code>LESSON</code> stays 7.</div></details>
+      <div><button class="copy" type="button" data-copy="p3">Copy prompt</button></div>
+    </div>
+  </div>
+
+  <div class="ask readcode"><span class="label">Read your code · after build step 3</span>
+    <p class="q">the platform core and the run API, in your agentic_platform/platform.py and agentic_platform/api.py</p>
+    <p class="hint">Open the file in your editor and answer these from your own code before you run the next prompt.</p>
+    <ol><li>Where does a run's Context get its tenant, role and tools, and could the request body change any of them?</li><li>When is the queued run saved with its definition, and when is the lease claimed?</li><li>Which routes load a run, and what do they return for another tenant's run?</li></ol>
+    <details><summary>Show likely answers</summary><p>In the reference <code>submit</code> builds <code>Context(tenant=tenant, role=role, allowed=tuple(config[&quot;spec&quot;][&quot;allowed&quot;]))</code> from the credential and the definition; the body has only <code>incident_id</code>, <code>agent</code> and <code>version</code>, with extra fields forbidden. The run is saved as <code>queued</code> with <code>configuration=config</code> before <code>launch</code>, which claims the lease and starts the worker. Inspect, cancel, decision and resume all go through <code>load</code>, which reads within the caller's tenant and turns a missing run into 404 <code>run_not_found</code>.</p></details>
+    <p class="hint">Stuck? Ask your agent to point to the lines, not to explain them:</p>
+    <pre class="showme" id="rc3">Show me the lines in my project that answer these questions, with file names and line numbers. Point to the code only: do not change anything and do not explain it, I will.
+1. Where does a run's Context get its tenant, role and tools, and could the request body change any of them?
+2. When is the queued run saved with its definition, and when is the lease claimed?
+3. Which routes load a run, and what do they return for another tenant's run?</pre>
+    <div><button class="copy" type="button" data-copy="rc3">Copy question</button></div>
+  </div>
+
+  <div class="terminal" id="step4">
+    <div class="bar"><span class="switch">Switch to terminal · Build step 4 of 4</span><span class="file">agentic_platform/console/ · Registry, Approvals and a fuller Runs</span></div>
+    <div class="body">
+      <p class="goal">Extend the console you were given in Session 02: Registry and Approvals views, and Runs with the agent choice, cancellation and child runs. <a href="#console">Console</a>.</p>
+      <details class="fold"><summary><span class="show">Show prompt</span><span class="hide">Hide prompt</span></summary><div class="prompt" id="p4"><span class="pfx">PROMPT ▸ </span>For Lesson 08, continue in my learner project. Extend the platform console at /console that the kit has given since Session 02. Keep its static HTML shell, vanilla ES modules and strict same-origin Content-Security-Policy with no inline or external scripts, and keep rendering every API value as text through the element helper, never as HTML. Add Registry and Approvals views, extend Runs with the agent choice, cancellation and child runs, and keep Overview and the Tools view working against the new platform API. Scope views to the signed-in identity and show operator controls only to operators while the API still enforces them. Show me the response headers and the check for HTML injection sinks. Run the full suite and leave LESSON unchanged: the Verify prompt raises it. Build to the interfaces the Lesson 08 check pack uses, and do not edit the check pack or the given files. Preserve earlier behaviour, run relevant checks and show the change and observed evidence. Stop at this step.</div><div class="expect"><span class="pfx">EXPECT ▸ </span>a Registry view and an Approvals view under <code>agentic_platform/console/views/</code>, registered in <code>agentic_platform/console/views/index.js</code>; Runs with an agent choice, a cancel button and child runs; the <code>/console/</code> response headers with <code>default-src 'none'</code>, <code>script-src 'self'</code> and <code>frame-ancestors 'none'</code>; the scan for HTML sinks, <code>eval(</code> and external URLs clean. Still <b>36 passed, 1 failed</b> and <code>LESSON</code> 7: Verify raises it.</div></details>
+      <div><button class="copy" type="button" data-copy="p4">Copy prompt</button></div>
+    </div>
+  </div>
+
+  <div class="ask readcode"><span class="label">Read your code · after build step 4</span>
+    <p class="q">the console, in your agentic_platform/console/</p>
+    <p class="hint">Open the file in your editor and answer these from your own code before you run the next prompt.</p>
+    <ol><li>How does every view turn an API value into something on the page, and is there any path that parses it as HTML?</li><li>How does a view know whether to draw Activate, Approve and Deny, and what does the API do if they are called anyway?</li><li>What does the Approvals view send with an approval, and what happens if the proposal changed since the page loaded?</li></ol>
+    <details><summary>Show likely answers</summary><p>Through the element helper <code>h()</code> in <code>agentic_platform/console/app.js</code>, which appends a text node for every value; nothing assigns markup. The views read the signed-in role from <code>/whoami</code> and draw operator buttons only for <code>operator</code>; the API answers 403 to an analyst regardless. An approval sends the action key shown on the page; if the pending call changed, its key differs and the API answers 409, so the operator must look again.</p></details>
+    <p class="hint">Stuck? Ask your agent to point to the lines, not to explain them:</p>
+    <pre class="showme" id="rc4">Show me the lines in my project that answer these questions, with file names and line numbers. Point to the code only: do not change anything and do not explain it, I will.
+1. How does every view turn an API value into something on the page, and is there any path that parses it as HTML?
+2. How does a view know whether to draw Activate, Approve and Deny, and what does the API do if they are called anyway?
+3. What does the Approvals view send with an approval, and what happens if the proposal changed since the page loaded?</pre>
+    <div><button class="copy" type="button" data-copy="rc4">Copy question</button></div>
+  </div>
+
+    <figure>
+      <img class="shot" src="console-registry.png" width="1280" height="640" alt="The reference console&#x27;s Registry view as demo-operator after the version experiment: single v1 available with an Activate button, single v2 active with another hash, team v1 and remediator v1 active">
+      <figcaption>The reference Registry view as <code>demo-operator</code>, midway through the exercise: version 2 of single is active and version 1 can be activated again until it is retired. An analyst sees the same table without the Activate buttons.</figcaption>
+    </figure>
+
+</section>
+
+<section class="ch" id="exercise">
+  <p class="eyebrow"><span>Learner exercise</span></p>
+  <h2>Use the console as three people, then move a version</h2>
+  <div class="stack">
+    <p class="lede">Your agent starts the platform on loopback, on the mock, with a temporary database, and gives you the console's address. You do the console part yourself, as three identities. Then the agent runs a registry version experiment in a throwaway script while you activate the new version in the console. Write down what you expect first.</p>
+    <div class="predict">
+      <div><span class="set">demo-locomotive opens Runs</span><span class="out">no runs</span><span class="muted">Astro's runs are not listed.</span></div>
+      <div><span class="set">…opens an Astro run's address</span><span class="out">404</span><span class="muted">Not found, not forbidden.</span></div>
+      <div><span class="set">demo-astro submits the remediator</span><span class="out">403</span><span class="muted">Operators only.</span></div>
+      <div><span class="set">demo-operator submits it</span><span class="out">waiting_approval</span><span class="muted">A mock_remediate proposal and its key.</span></div>
+      <div><span class="set">rewrite single version 1</span><span class="out">refused</span><span class="muted">immutable_definition in the reference.</span></div>
+      <div><span class="set">retire the active version</span><span class="out">refused</span><span class="muted">active_version in the reference.</span></div>
+      <div><span class="set">run retired version 1</span><span class="out">400</span><span class="muted">retired_version in the reference.</span></div>
+      <div><span class="set">the run made with version 1</span><span class="out">single@1</span><span class="muted">Its number and hash, unchanged.</span></div>
+    </div>
+    <div class="terminal" style="margin-top:0">
+      <div class="bar"><span class="switch">Switch to terminal · Exercise</span><span class="file">the console in your browser · a throwaway script</span></div>
+      <div class="body">
+        <details class="fold"><summary><span class="show">Show prompt</span><span class="hide">Hide prompt</span></summary><div class="prompt" id="p5"><span class="pfx">PROMPT ▸ </span>Help me carry out the Lesson 08 learner exercise in my existing project: Start the platform API on loopback with the offline provider and a temporary database, and give me the console address. I will sign in as demo-astro, submit INC-001 with single and team, and compare the two run details. As demo-locomotive I will confirm that the Astro runs are absent. As demo-operator I will compare the Registry and Approvals views with the analyst's, submit the remediator and decide the pending action myself. Then run a registry version experiment: register single version 2 with a smaller context budget, attempt to rewrite version 1, let me activate version 2 as the operator, submit a run, retire version 1 and try to run it. Confirm that the older run still records version 1 and its hash. First state the expected outcomes, then run the experiment in a throwaway script outside tests/, or from a clean Git state you can restore. Show the observed results and explain any discrepancy. Keep the original acceptance criteria and restore temporary experiments when finished.</div><div class="expect"><span class="pfx">EXPECT ▸ </span>your predictions first; the console's address on loopback, on the mock, with a temporary database. In the console: single and team both completed, the team with two child runs; no Astro runs for <code>demo-locomotive</code>; Activate and the Approvals actions only for <code>demo-operator</code>; the remediator waiting with its proposal until you decide. From the script: version 2 registered, the rewrite of version 1 refused, version 2 active after your click, a new run on version 2, version 1 retired and refused, and the older run still recording version 1 and its hash. The server stopped and the temporary database gone afterwards.</div></details>
+      <div><button class="copy" type="button" data-copy="p5">Copy prompt</button></div>
+      </div>
+    </div>
+    <div class="two">
+    <figure>
+      <img class="shot" src="console-approvals.png" width="1280" height="440" alt="The reference console&#x27;s Approvals view as demo-operator: run ca8be5dc0213 waiting_approval, proposing mock_remediate with incident_id INC-001 and action rollback, its action key, and Approve and Deny buttons">
+      <figcaption>Approvals as <code>demo-operator</code>: the exact arguments and the action key the approval binds to. Approving and resuming are separate decisions; the run completed after Resume, with the answer <code>simulated_remediation</code>.</figcaption>
+    </figure>
+    <figure>
+      <img class="shot" src="console-overview.png" width="1280" height="820" alt="The reference console&#x27;s Overview at checkpoint lesson-08: counters for agent versions, remote agents, runs and runs waiting approval, and the platform map with Sessions 01 to 08 built and 09 to 12 planned">
+      <figcaption>The Overview once Verify has set <code>LESSON = 8</code>: Sessions 01 to 08 built. The counters come from the same tenant-scoped API as every other view.</figcaption>
+    </figure>
+    </div>
+    <div class="cards">
+      <div><span class="q">More practice: a second business agent</span><p>Draft a second business agent, such as a change-review assistant, as a registry definition: its tools, skills and owner, and which fields the schema would reject.</p></div>
+      <div><span class="q">More practice: who may register</span><p>Discuss whether the registry should stay platform-wide while runs are tenant-scoped, and who should be allowed to register a definition.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="ch" id="verify">
+  <p class="eyebrow"><span>Verification</span></p>
+  <h2>Evidence, not claims</h2>
+  <div class="stack">
+    <div class="two">
+      <div class="prose" style="margin-top:0">
+        <p class="big">37 passed</p>
+        <p>Thirty-one from Sessions 01 to 07, still passing, among them the two Lesson 02 shell tests, now run against your platform's API, plus six new checks: the demonstration through the API, the approval bound to the reviewed key, validation, immutability and the lease, the lifecycle, discovery and the pinned card, the tenant-scoped console with no HTML sinks, and every handler on the event loop.</p>
+        <p class="muted">Unrun or skipped checks are not passes. Look at the actual output, not the agent's summary. Run IDs and timings vary; the versions, the child count, the 404 and the built components must not.</p>
+      </div>
+      <figure>
+<pre class="result">{
+  "registered_agents": [
+    "remediator",
+    "single",
+    "team"
+  ],
+  "configurations": [
+    {
+      "agent": "single",
+      "status": "completed",
+      "definition_version": 1,
+      "child_runs": 0
+    },
+    {
+      "agent": "team",
+      "status": "completed",
+      "definition_version": 1,
+      "child_runs": 2
+    }
+  ],
+  "cross_tenant_status": 404,
+  "versions_of_single": [
+    1,
+    2
+  ],
+  "active_single_version": 1,
+  "console": {
+    "status": 200,
+    "content_security_policy": true,
+    "built_components": [
+      "runtime",
+      "tools",
+      "context",
+      "evaluation",
+      "durability",
+      "orchestration",
+      "a2a",
+      "registry"
+    ]
+  }
+}</pre>
+        <figcaption>The Session 08 lab output, exactly as the lesson-08 checkpoint printed it. <code>active_single_version</code> stays 1: registering version 2 does not activate it.</figcaption>
+      </figure>
+    </div>
+    <div class="terminal" style="margin-top:0">
+      <div class="bar"><span class="switch">Switch to terminal · Verify and push</span><span class="file">check pack · full suite · push to GitLab</span></div>
+      <div class="body">
+        <details class="fold"><summary><span class="show">Show prompt</span><span class="hide">Hide prompt</span></summary><div class="prompt" id="p6"><span class="pfx">PROMPT ▸ </span>Verify my Lesson 08 implementation against its completion criteria. Update the checkpoint indicator in course/__init__.py to 8 only when the required capability is present. Run the full test suite, which includes the Lesson 08 check pack and every earlier lesson's tests, and then the Session 08 demonstration with python -m course.lab 8, all unchanged and using the offline provider (MODEL_PROVIDER unset or set to mock). Confirm that the passing count matches the one in the Lesson 08 check pack README. Keep the expected outcomes unchanged. Report checks actually executed, failures, relevant output and any untested integration. Explain the result. When the checks pass, add this lesson's entry to the progress log in AGENTS.md: the checkpoint, the test result you observed and what the lesson added, named as in the Lesson 08 check pack README, and nothing you did not see. Then commit my work and push it to my repository on gitlab.ciklum.net; if glab is also signed in to other GitLab hosts, make sure the push goes to gitlab.ciklum.net. Do not equate an unrun or skipped check with a pass.</div><div class="expect"><span class="pfx">EXPECT ▸ </span><b>37 passed</b>, the lab output above, <code>LESSON = 8</code>, a Lesson 08 entry in <code>AGENTS.md</code> and a push to your repository on gitlab.ciklum.net.</div></details>
+      <div><button class="copy" type="button" data-copy="p6">Copy prompt</button></div>
+        <div id="review"><details class="fold"><summary><span class="show">Show prompt</span><span class="hide">Hide prompt</span></summary><div class="prompt" id="p7"><span class="pfx">PROMPT ▸ </span>Review my completed Lesson 08 work against the Lesson 08 check pack and completion criteria. Show the files I changed and the interfaces I provide, and explain how each completion criterion is met with code or test evidence. Point out the design choices I made that the check pack does not force, and what each one costs or gains. Preserve deliberate improvements and earlier capabilities.</div><div class="expect"><span class="pfx">EXPECT ▸ </span>the files you changed (<code>agentic_platform/registry.py</code>, <code>agentic_platform/platform.py</code>, <code>agentic_platform/api.py</code>, the console's views, <code>agent_runtime/a2a_client.py</code> and whatever your agent chose for leases and run records, with <code>course/__init__.py</code> and <code>AGENTS.md</code>), each completion criterion tied to a check or to what you looked at yourself, and the choices the checks do not force, such as where a run's definition is recorded or how long a lease lasts.</div></details>
+      <div><button class="copy" type="button" data-copy="p7">Copy prompt</button></div></div>
+      </div>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Completion criterion</th><th>What a check asserts</th><th>What you look at yourself</th></tr></thead>
+        <tbody>
+          <tr><td>Definitions are schema-validated, use only known tools and cannot be rewritten under an existing version; the active version cannot be retired and a retired version cannot run.</td><td><code>invalid_definition</code> for an <code>api_key</code> field, <code>unknown_tool</code> for <code>shell_exec</code>, a message with <code>immutable</code> for a rewrite of version 1, <code>active_version</code> for retiring the active version, <code>retired_version</code> for running or activating a retired one</td><td>Your schema: which fields it refuses beyond <code>api_key</code>, and that the lifecycle state is not part of the hash</td></tr>
+          <tr><td>Remote agents are pinned by Agent Card hash and discoverable by skill, and a changed card is refused at registration and at call time.</td><td><code>discover("runbooks")</code> returns the pinned remote agent and <code>discover("incident-investigation")</code> exactly <code>single</code> and <code>team</code>; registering a changed card under the same name raises <code>agent_card_changed</code></td><td>The comparison at call time: no check changes a card after registration, so read your A2A client, and run summary step 5 to see a team run use the pinned specialist</td></tr>
+          <tr><td>Single and team configurations complete through the same API, and each run records its definition version and hash.</td><td>Both configurations complete through <code>POST /runs</code>, each with <code>definition_version</code> 1, the team with two child runs; a run pinned to version 1 still runs after version 2 is registered</td><td>The hash: no check reads it, so open a run's detail and find the definition's version and SHA-256</td></tr>
+          <tr><td>A second lease claim is rejected, another tenant's run returns 404, and a decision requires an operator and the current action key.</td><td>A second owner's <code>claim</code> raises <code>already_owned</code>; another tenant's run gets 404; a decision with a wrong key gets 409 and with the current key 200, then <code>approved</code> is true and <code>resume</code> completes the run</td><td>That an analyst's decision gets 403: the check decides only as <code>demo-operator</code>; and what happens to a lease when its worker dies</td></tr>
+          <tr><td>The console is served at /console under a strict Content-Security-Policy, renders API data as text only and shows each identity only its tenant's runs; every API handler is asynchronous.</td><td>401 without a credential; <code>demo-locomotive</code> sees no Astro runs; an analyst's activate gets 403; the <code>/console/</code> policy has <code>frame-ancestors 'none'</code>; no console script contains an HTML sink, <code>eval(</code> or an external URL; every route handler is a coroutine</td><td>The views themselves, as all three identities: no check opens a browser, and the operator buttons' visibility is yours to look at</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">The criteria are quoted word for word from the "Completion criteria" in <a href="https://github.com/maxvpavlov/ciklum-innovate-l3-2026/blob/main/learner-kit/lessons/08/README.md"><code>learner-kit/lessons/08/README.md</code></a>, which is the authority: the Verify prompt checks your work against it. The codes the checks need are listed there too; the other names on this page are the reference's.</p>
+    <p class="muted"><b>Not tested in this session:</b> a team run through the pinned specialist, a card changed after registration, cancelling a run and the console views in a browser; process isolation between the platform and its agents. The demo bearer strings are for loopback only, and every store shares one SQLite file.</p>
+  </div>
+</section>
+
+<section class="ch" id="recover">
+  <p class="eyebrow"><span>When something breaks</span></p>
+  <h2>Recovery prompts for the usual failures</h2>
+  <div class="stack">
+    <p class="lede" style="margin-top:0">Paste the matching prompt; it asks your agent to reproduce, fix the smallest thing and rerun the checks.</p>
+    <aside class="instructor" aria-label="Instructor notes">
+      <div class="tablewrap"><table>
+        <thead><tr><th>Symptom</th><th>Diagnostic focus</th><th>Recovery</th></tr></thead>
+        <tbody>
+          <tr><td>The console loads but stays blank</td><td>Look for Content-Security-Policy violations in the browser developer console: an inline script, a script from another origin, or a page opened as a local file instead of from /console.</td><td>Serve the console from the platform on loopback and keep all scripts as same-origin modules. Do not add unsafe-inline or external sources to the policy.</td></tr>
+          <tr><td>Submitting a run returns 400</td><td>Read the error code. unknown_agent, unknown_agent_version and retired_version come from the registry lifecycle; the database may hold an earlier experiment.</td><td>List the agent's versions, states and active version. Activate a non-retired version or register a new one; never edit a stored definition in place.</td></tr>
+          <tr><td>The team run fails with agent_card_changed</td><td>The specialist's current Agent Card no longer matches the pinned hash, often after a restart with a different base URL or card content.</td><td>Compare the pinned and fetched cards and explain the difference. Accept the change explicitly only if it is expected; never remove the runtime pin check.</td></tr>
+          <tr><td>Tests fail intermittently after adding an endpoint</td><td>A synchronous handler runs in the framework's thread pool and shares the SQLite connection with running workers; test_api_handlers_run_on_the_event_loop names it.</td><td>Declare the handler asynchronous. Do not delete the test or open an unsynchronised connection per request.</td></tr>
+        </tbody>
+      </table></div>
+    </aside>
+    <div class="terminal" style="margin-top:0">
+      <div class="bar"><span class="switch">Switch to terminal · Recover</span><span class="file">only when you hit the symptom</span></div>
+      <div class="body">
+        <p class="rlabel"><b>The console loads but stays blank.</b> The browser blocked a script: look for a Content-Security-Policy violation in its developer console.</p>
+        <details class="fold"><summary><span class="show">Show prompt</span><span class="hide">Hide prompt</span></summary><div class="prompt" id="r1"><span class="pfx">PROMPT ▸ </span>I am working on Lesson 08. The symptom is: The console loads but stays blank. Diagnostic focus: Look for Content-Security-Policy violations in the browser developer console: an inline script, a script from another origin, or a page opened as a local file instead of from /console. Recovery guidance: Serve the console from the platform on loopback and keep all scripts as same-origin modules. Do not add unsafe-inline or external sources to the policy. Reproduce the issue, make the smallest necessary correction and rerun affected checks. Report the cause, changed files and observed outcome. Preserve security controls and acceptance criteria.</div></details>
+      <div><button class="copy" type="button" data-copy="r1">Copy prompt</button></div>
+        <p class="rlabel"><b>Submitting a run returns 400.</b> The registry refused the request: read the code, then the agent's versions and states.</p>
+        <details class="fold"><summary><span class="show">Show prompt</span><span class="hide">Hide prompt</span></summary><div class="prompt" id="r2"><span class="pfx">PROMPT ▸ </span>I am working on Lesson 08. The symptom is: Submitting a run returns 400. Diagnostic focus: Read the error code. unknown_agent, unknown_agent_version and retired_version come from the registry lifecycle; the database may hold an earlier experiment. Recovery guidance: List the agent's versions, states and active version. Activate a non-retired version or register a new one; never edit a stored definition in place. Reproduce the issue, make the smallest necessary correction and rerun affected checks. Report the cause, changed files and observed outcome. Preserve security controls and acceptance criteria.</div></details>
+      <div><button class="copy" type="button" data-copy="r2">Copy prompt</button></div>
+        <p class="rlabel"><b>The team run fails with agent_card_changed.</b> The specialist's card no longer matches the pin, often after a restart on another port.</p>
+        <details class="fold"><summary><span class="show">Show prompt</span><span class="hide">Hide prompt</span></summary><div class="prompt" id="r3"><span class="pfx">PROMPT ▸ </span>I am working on Lesson 08. The symptom is: The team run fails with agent_card_changed. Diagnostic focus: The specialist's current Agent Card no longer matches the pinned hash, often after a restart with a different base URL or card content. Recovery guidance: Compare the pinned and fetched cards and explain the difference. Accept the change explicitly only if it is expected; never remove the runtime pin check. Reproduce the issue, make the smallest necessary correction and rerun affected checks. Report the cause, changed files and observed outcome. Preserve security controls and acceptance criteria.</div></details>
+      <div><button class="copy" type="button" data-copy="r3">Copy prompt</button></div>
+        <p class="rlabel"><b>Tests fail intermittently after adding an endpoint.</b> A synchronous handler ran in a thread next to the workers on the shared SQLite connection.</p>
+        <details class="fold"><summary><span class="show">Show prompt</span><span class="hide">Hide prompt</span></summary><div class="prompt" id="r4"><span class="pfx">PROMPT ▸ </span>I am working on Lesson 08. The symptom is: Tests fail intermittently after adding an endpoint. Diagnostic focus: A synchronous handler runs in the framework's thread pool and shares the SQLite connection with running workers; test_api_handlers_run_on_the_event_loop names it. Recovery guidance: Declare the handler asynchronous. Do not delete the test or open an unsynchronised connection per request. Reproduce the issue, make the smallest necessary correction and rerun affected checks. Report the cause, changed files and observed outcome. Preserve security controls and acceptance criteria.</div></details>
+      <div><button class="copy" type="button" data-copy="r4">Copy prompt</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="ch" id="summary">
+  <p class="eyebrow"><span>Summary</span></p>
+  <h2>How your platform changed, and what to try in the console</h2>
+  <div class="stack">
+    <p class="lede" style="margin-top:0">Everything below appears somewhere in the steps above; this is the whole lesson in one place, to check your project against before you close the session.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>In your project</th><th>What changed</th><th>Who wrote it</th></tr></thead>
+        <tbody>
+          <tr><td><code>agentic_platform/registry.py</code> (new)</td><td>the registry: schema, known tools, content hash, active and retired versions, seeded agents, pinned remote agents and discovery by skill</td><td>you, in build steps 1 and 2</td></tr>
+          <tr><td><code>agent_runtime/a2a_client.py</code></td><td>the card compared with its pin before a client is created</td><td>you, in build step 2</td></tr>
+          <tr><td><code>agentic_platform/platform.py</code> (new)</td><td><code>Platform</code>: submit, the lease, workers for single, team and remediator, wait and cancel; the team's runbooks work to a pinned specialist</td><td>you, in build step 3</td></tr>
+          <tr><td><code>agentic_platform/api.py</code></td><td>the shell's routes on the platform, plus registry, activate, cancel, decision and resume; registers the specialist at startup</td><td>you, in build step 3 (given until Session 07)</td></tr>
+          <tr><td>leases and run records, for example in <code>agent_runtime/durable.py</code> and <code>agent_runtime/core.py</code></td><td>where each run's lease and its definition are kept</td><td>you, in build step 3, wherever your agent chose</td></tr>
+          <tr><td><code>agentic_platform/console/</code></td><td>Registry and Approvals views; Runs with the agent choice, cancel and child runs</td><td>you, in build step 4 (given until Session 07)</td></tr>
+          <tr><td><code>tests/test_lesson08.py</code>, <code>course/labs/l08.py</code></td><td>the Lesson 08 checks and demonstration</td><td>given, with the check pack</td></tr>
+          <tr><td><code>course/__init__.py</code>, <code>AGENTS.md</code></td><td><code>LESSON = 8</code> and the Lesson 08 progress entry</td><td>the Verify prompt</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The loop, the tools, retrieval, the harness, the supervisor and the specialist did not change in what they do: the platform now runs them by definition. <b>The checks:</b> 37 passed, all on the mock.</p>
+    <div class="criteria">
+      <div><b>1 · Restart the platform</b>Ask your agent to start it on loopback with a fresh database and sign in as <code>demo-astro</code>. The Overview says checkpoint lesson-08, marks "Registry and run lifecycle" as built and counts 3 agent versions, 0 remote agents and 0 runs.</div>
+      <div><b>2 · Registry</b>single, team and remediator at v1, all active, each with its owner, tools, skills and a short SHA-256; no Activate buttons for an analyst, and no remote agents.</div>
+      <div><b>3 · Runs: single, then team</b>Choose the agent before you submit. single: complete, <code>connection_pool_exhaustion</code>, citing <code>log-astro-001</code> and <code>rb-pool-v1</code>, 75 fixture tokens, definition single@1. team: the same answer, 60 tokens for the supervisor, and two child runs, logs and runbooks, 55 each, definition team@1.</div>
+      <div><b>4 · As demo-locomotive</b>Runs is empty; opening an Astro run's address gives 404 <code>run_not_found</code>. As <code>demo-operator</code>, submit the remediator: it waits with a <code>mock_remediate</code> rollback for INC-001 in Approvals; Approve, then Resume, and it completes with <code>simulated_remediation</code>.</div>
+      <div><b>5 · With the specialist pinned</b>Ask your agent to start your specialist on <code>127.0.0.1:8010</code> on the mock, then the platform with that URL configured. Registry lists <code>runbook-specialist</code> with the <code>runbooks</code> skill and its pinned card's hash; a team run's runbooks child now ran in the specialist, as a remote child run.</div>
+    </div>
+    <p class="muted">Not in the console yet: who called which tool through which policy (Session 09's Gateway view), which identity and delegated token a run used (Session 10) and traces across parent and child runs (Session 11). The Registry view is read-only apart from Activate: registering and retiring a version are code or script steps today.</p>
+  </div>
+</section>
+
+<section class="ch" id="close">
+  <p class="eyebrow"><span>Close</span></p>
+  <h2>A catalogue, a front door and a window</h2>
+  <div class="stack">
+    <div class="criteria">
+      <div><b>A catalogue</b>every agent a validated, immutable, versioned definition; state kept apart from content.</div>
+      <div><b>A pin</b>a remote agent trusted only as far as the card you registered, compared on every call.</div>
+      <div><b>A front door</b>one API resolves, records and leases every run, within the caller's tenant.</div>
+      <div><b>A window</b>the console shows each identity what the API allows, and every value as text.</div>
+    </div>
+    <div class="ask"><span class="label">After class</span><p class="q">Finish in your own project, in this order (<a href="#route">the route</a>)</p>
+      <ol class="steps"><li><a href="#prepare">Prepare the workspace</a> and <a href="#orient">add the check pack</a></li><li><a href="#step1">Build steps 1 to 4</a>, one at a time, reading each change</li><li><a href="#exercise">The exercise</a>, in the console as three identities</li><li><a href="#verify">Verify and push</a>, then review the result</li></ol></div>
+    <aside class="instructor" aria-label="Instructor notes">
+      <p><b>SAY</b> The platform now has a catalogue, a front door and a window. Every run names the exact definition that produced it, remote agents are pinned dependencies rather than whatever happened to answer, and the console shows each identity only what the API allows. Keep two teaching shortcuts visible: demo bearer strings that must never leave loopback, and one SQLite file shared by every store. In Session 09 every tool call passes through a gateway, and the console gains a Gateway view.</p>
+      <p><b>Discussion prompt</b> Which decision would change for a larger or more sensitive workload, and what additional evidence would you require before changing it? Tie the answer to the code, the task requirements and the acceptance checks.</p>
+    </aside>
+    <p class="say">Every run now names the exact definition that produced it, and every remote agent is a dependency you pinned, not whatever happened to answer.</p>
+    <div class="ask"><span class="label">Next session</span><p class="q">MCP tool gateway and policy</p><p>Every tool call from every agent, worker and remediator goes through one gateway: one policy and audit point over shared MCP sessions, with tool definitions pinned like today's cards. The console gains a Gateway view.</p></div>
+  </div>
+</section>
+
+<footer>
+  <p>Course repository: <a href="https://github.com/maxvpavlov/ciklum-innovate-l3-2026">github.com/maxvpavlov/ciklum-innovate-l3-2026</a> · kit: <code>learner-kit/lessons/08</code> · all incident data are synthetic.</p>
+  <p>Further reading: <a href="https://a2a-protocol.org/latest/topics/agent-discovery/">A2A Agent Discovery</a> · <a href="https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html">OWASP Cross Site Scripting Prevention Cheat Sheet</a> · <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP">MDN Content Security Policy</a> · <a href="https://www.anthropic.com/engineering/managed-agents">Separating agent execution concerns</a></p>
+</footer>
+</main>
+
+<script>
+(() => {
+  // Theme toggle (top left), added here so every page built from this one gets it. Until the viewer
+  // toggles it the page follows the system theme; a toggle sets data-theme on the root, which the colour
+  // tokens above honour, and is remembered for all the course pages on this site.
+  const themeRoot = document.documentElement;
+  const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const THEME_ICONS = {  // the icon shows the theme a click switches to
+    dark: ["M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"],
+    light: ["M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z", "M12 2v2", "M12 20v2", "M4.9 4.9l1.4 1.4", "M17.7 17.7l1.4 1.4",
+            "M2 12h2", "M20 12h2", "M4.9 19.1l1.4-1.4", "M17.7 6.3l1.4-1.4"],
+  };
+  const themeToggle = document.createElement("button");
+  themeToggle.type = "button"; themeToggle.className = "theme";
+  const shownTheme = () => themeRoot.dataset.theme || (systemDark.matches ? "dark" : "light");
+  const drawThemeToggle = () => {
+    const next = shownTheme() === "dark" ? "light" : "dark";
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true");
+    THEME_ICONS[next].forEach((d) => { const path = document.createElementNS(SVG_NS, "path"); path.setAttribute("d", d); svg.append(path); });
+    themeToggle.replaceChildren(svg);
+    themeToggle.title = `Switch to the ${next} theme`; themeToggle.setAttribute("aria-label", themeToggle.title);
+  };
+  themeToggle.addEventListener("click", () => {
+    const next = shownTheme() === "dark" ? "light" : "dark";
+    themeRoot.dataset.theme = next;
+    try { localStorage.setItem("lesson-theme", next); } catch (e) { /* storage unavailable */ }
+    drawThemeToggle();
+  });
+  systemDark.addEventListener("change", drawThemeToggle);
+  try {
+    const saved = localStorage.getItem("lesson-theme");
+    if (saved === "light" || saved === "dark") themeRoot.dataset.theme = saved;
+  } catch (e) { /* follow the system theme */ }
+  document.body.prepend(themeToggle);
+  drawThemeToggle();
+
+  // Copy buttons: copy the prompt text without the "PROMPT ▸" prefix.
+  document.querySelectorAll(".copy").forEach((button) => {
+    button.addEventListener("click", () => {
+      const block = document.getElementById(button.dataset.copy);
+      const text = [...block.childNodes].filter((n) => !(n.classList && n.classList.contains("pfx")))
+        .map((n) => n.textContent).join("").trim();
+      const label = button.textContent;
+      const done = () => { button.textContent = "Copied"; setTimeout(() => { button.textContent = label; }, 1600); };
+      const select = () => {
+        const fold = block.closest("details"); if (fold) fold.open = true;
+        const range = document.createRange(); range.selectNodeContents(block);
+        const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+        button.textContent = "Selected · press Ctrl+C";
+      };
+      try { navigator.clipboard.writeText(text).then(done, select); } catch (e) { select(); }
+    });
+  });
+
+  // N / P jump between sections; V switches between Present and Read (or Instructor).
+  const stops = [...document.querySelectorAll("#start, section.ch, .terminal[id]")];
+  const current = () => {
+    const y = window.scrollY + window.innerHeight * 0.25;
+    let index = 0;
+    stops.forEach((el, i) => { if (el.getBoundingClientRect().top + window.scrollY <= y) index = i; });
+    return index;
+  };
+  document.addEventListener("keydown", (event) => {
+    if (event.target.closest("input, textarea, [contenteditable]") || event.metaKey || event.ctrlKey || event.altKey) return;
+    const key = event.key.toLowerCase();
+    if (key === "v") { setView(document.body.classList.contains("present") ? (instructorAllowed ? "instructor" : "read") : "present"); event.preventDefault(); return; }
+    if (key !== "n" && key !== "p") return;
+    const next = Math.max(0, Math.min(stops.length - 1, current() + (key === "n" ? 1 : -1)));
+    stops[next].scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    event.preventDefault();
+  });
+
+  // Read / Present toggle, plus Instructor when the page is opened with ?instructor. The parameter is not a
+  // secret, since the repository is public: it only keeps the facilitator's notes (.instructor) out of the
+  // learners' views. Without it no Instructor button exists and Instructor is never selected.
+  const instructorAllowed = new URLSearchParams(location.search).has("instructor");
+  if (instructorAllowed) {
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.view = "instructor"; b.setAttribute("aria-pressed", "false"); b.textContent = "Instructor";
+    document.querySelector(".view").append(b);
+  }
+  const buttons = [...document.querySelectorAll(".view button")];
+  const viewKey = instructorAllowed ? "lesson-view-instructor" : "lesson-view";
+  const setView = (view, keepPlace = true) => {
+    if (view === "instructor" && !instructorAllowed) view = "read";
+    const anchor = stops[current()];
+    document.body.classList.toggle("present", view === "present");
+    document.body.classList.toggle("instructor-view", view === "instructor");
+    buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
+    // In Instructor view every "Ask the room" answer is already open; leaving it folds them again.
+    document.querySelectorAll(".ask details, details.askgroup").forEach((d) => { d.open = view === "instructor"; });
+    if (keepPlace) anchor.scrollIntoView({ block: "start" });
+    try { localStorage.setItem(viewKey, view); } catch (e) { /* storage unavailable */ }
+  };
+  buttons.forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+  let startView = instructorAllowed ? "instructor" : "read";
+  try {
+    const saved = localStorage.getItem(viewKey);
+    if (saved === "read" || saved === "present" || (saved === "instructor" && instructorAllowed)) startView = saved;
+  } catch (e) { /* default view */ }
+  if (startView !== "read") setView(startView, false);
+})();
+</script>
+</body>
+</html>
