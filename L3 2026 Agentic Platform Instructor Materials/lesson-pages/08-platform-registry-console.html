@@ -388,6 +388,34 @@ footer { padding-block: 40px 80px; border-top: 1px solid var(--rule); color: var
   </aside>
 </header>
 
+<section class="ch" id="target">
+  <p class="eyebrow"><span>Today's target</span></p>
+  <h2>We want a platform that…</h2>
+  <div class="stack">
+    <p class="lede" style="margin-top:0">This is the platform you should have at the end of the session, written as what it must do, before you see how. Each line is built in one of today's steps and proved by the Lesson 08 check pack; keep this list in mind while you read the sections below, and come back to it at the summary.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>We want a platform that…</th><th>So that…</th><th>Built in</th></tr></thead>
+        <tbody>
+          <tr><td>keeps every agent as a named, versioned definition (its kind, tools, skills, prompt and context budget), validated before it is stored and allowed only tools the platform knows</td><td>an agent is something reviewed and recorded, not whatever the code says today</td><td><a href="#registry">Registry</a> · <a href="#step1">build step 1</a></td></tr>
+          <tr><td>never rewrites a version: new content needs a new version, one version is active, the active one cannot be retired and a retired one cannot run</td><td>an old run can always be explained by the exact definition it used</td><td><a href="#registry">Registry</a> · <a href="#step1">build step 1</a></td></tr>
+          <tr><td>registers a remote agent by pinning its Agent Card, refuses a changed card at registration and again at every call, and finds agents by skill, local and remote together</td><td>a remote agent cannot quietly change what it claims to be after you reviewed it</td><td><a href="#pin">Remote agents</a> · <a href="#step2">build step 2</a></td></tr>
+          <tr><td>runs single and team investigations through the same API, and records in each run the definition's version and content hash</td><td>every answer names the agent that produced it</td><td><a href="#core">Platform core</a> · <a href="#step3">build step 3</a></td></tr>
+          <tr><td>lets only an operator start the remediator agent or decide an approval, and accepts a decision only for the current proposal's action key</td><td>a write is requested and approved by the role that is allowed to, for the exact action shown</td><td><a href="#core">Platform core</a> · <a href="#step3">build step 3</a></td></tr>
+          <tr><td>keeps runs in its durable store and gives each run to one worker at a time through a lease</td><td>a restart loses nothing and no run executes twice at once</td><td><a href="#core">Platform core</a> · <a href="#step3">build step 3</a></td></tr>
+          <tr><td>shows each identity only its own tenant's runs, and answers "not found" for anyone else's</td><td>one tenant cannot learn that another's run exists</td><td><a href="#core">Platform core</a> · <a href="#step3">build step 3</a></td></tr>
+          <tr><td>has a console with the registry, the runs and their child runs, and an approvals view for operators, rendering every value as text under a strict Content-Security-Policy</td><td>the console is a window on the API, never a way around it or into it</td><td><a href="#console">Console</a> · <a href="#step4">build step 4</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted"><b>Not yet:</b> tool calls through a gateway with policy and audit (Session 09), signed identities and delegated credentials instead of the demo credentials (Session 10), and traces, admission limits and evaluated releases (Session 11).</p>
+    <aside class="instructor" aria-label="Instructor notes">
+      <p><b>SAY</b> Before the details, here is what the platform must do by the end of today. Read the table as requirements, not features: each "so that" is the reason a learner can repeat when someone asks why the platform refuses something. The operator-only remediator, for example, is not a detail of the run service; it is one of the eight things this platform promises.</p>
+      <p><b>PAUSE</b> Ask which line learners would drop first under time pressure, and what that would cost the operator or the tenant.</p>
+    </aside>
+  </div>
+</section>
+
 <section class="ch" id="recall">
   <p class="eyebrow"><span>Recall</span></p>
   <h2>An answer looks wrong next week. What must you know about the agent that produced it?</h2>
