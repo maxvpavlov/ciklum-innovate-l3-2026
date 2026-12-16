@@ -400,7 +400,7 @@ footer { padding-block: 40px 80px; border-top: 1px solid var(--rule); color: var
           <tr><td>keeps every agent as a named, versioned definition (its kind, tools, skills, prompt and context budget), validated before it is stored and allowed only tools the platform knows</td><td>an agent is something reviewed and recorded, not whatever the code says today</td><td><a href="#registry">Registry</a> · <a href="#step1">build step 1</a></td></tr>
           <tr><td>never rewrites a version: changing any field of a definition, even one word of its prompt, needs a new version; one version is active, the active one cannot be retired and a retired one cannot run</td><td>an old run can always be explained by the exact definition it used</td><td><a href="#registry">Registry</a> · <a href="#step1">build step 1</a></td></tr>
           <tr><td>registers a remote agent by pinning its Agent Card, refuses a changed card at registration and again at every call, and finds agents by skill, local and remote together</td><td>a remote agent cannot quietly change what it claims to be after you reviewed it</td><td><a href="#pin">Remote agents</a> · <a href="#step2">build step 2</a></td></tr>
-          <tr><td>runs single and team investigations through the same API, and records in each run the definition's version and content hash</td><td>every answer names the agent that produced it</td><td><a href="#core">Platform core</a> · <a href="#step3">build step 3</a></td></tr>
+          <tr><td>runs <a href="#teamFig">single and team investigations</a> through the same API, and records in each run the definition's version and content hash</td><td>every answer names the agent that produced it</td><td><a href="#core">Platform core</a> · <a href="#step3">build step 3</a></td></tr>
           <tr><td>lets only an operator start the remediator agent or decide an approval, and accepts a decision only for the current proposal's action key</td><td>a write is requested and approved by the role that is allowed to, for the exact action shown</td><td><a href="#core">Platform core</a> · <a href="#step3">build step 3</a></td></tr>
           <tr><td>keeps runs in its durable store and gives each run to one worker at a time through a lease</td><td>a restart loses nothing and no run executes twice at once</td><td><a href="#core">Platform core</a> · <a href="#step3">build step 3</a></td></tr>
           <tr><td>shows each identity only its own tenant's runs, and answers "not found" for anyone else's</td><td>one tenant cannot learn that another's run exists</td><td><a href="#core">Platform core</a> · <a href="#step3">build step 3</a></td></tr>
@@ -854,6 +854,57 @@ def launch(self, tenant, run_id):
         self.db.execute("ROLLBACK"); raise</pre>
       </div>
     </div>
+    <figure id="teamFig">
+      <div class="diagram">
+        <svg viewBox="0 0 900 450" role="img" aria-label="Single and team investigations through the same submit. A request names the incident and the agent. The platform resolves the definition from the registry, with its version and content hash. For kind single it starts one run: one agent with both read tools, log_lookup and runbook_search, recording single at version 1 and its hash. For kind team it starts a supervisor run whose only tool is delegate, recording team at version 1 and its hash, and the supervisor starts two child runs, each with its own run ID and the supervisor's run ID as its parent: a logs child with only log_lookup and a runbooks child with only runbook_search, both in the platform's process. When a remote specialist is pinned, the runbooks work goes to it over A2A instead, after its card is re-checked against the pin, and the call is saved as a child run too.">
+          <rect class="box" x="16" y="160" width="160" height="92" rx="8"/>
+          <text class="lbl" x="30" y="186">Submit</text>
+          <text class="small" x="30" y="208">INC-001</text>
+          <text class="small" x="30" y="226">agent: single</text>
+          <text class="small" x="30" y="244">or team</text>
+          <rect class="today" x="206" y="160" width="160" height="92" rx="8"/>
+          <text class="lbl" x="220" y="186">Resolve</text>
+          <text class="small" x="220" y="208">the definition,</text>
+          <text class="small" x="220" y="226">its version</text>
+          <text class="small" x="220" y="244">and hash</text>
+          <path class="ink" d="M176 206 H200"/><path class="arrowhead" d="M204 206 l-8 -5 v10z"/>
+
+          <rect class="today" x="450" y="20" width="434" height="100" rx="10"/>
+          <text class="lbl" x="466" y="46">single@1 · one run</text>
+          <text class="small" x="466" y="70">one agent with log_lookup and runbook_search</text>
+          <text class="small" x="466" y="88">3 model calls on INC-001 on the mock</text>
+          <text class="small" x="466" y="106">the run records single@1 and its hash</text>
+          <path class="ink" d="M366 196 H392 V70 H444"/><path class="arrowhead" d="M448 70 l-8 -5 v10z"/>
+          <text class="small" x="300" y="140">kind single</text>
+
+          <rect class="today" x="450" y="150" width="434" height="286" rx="10"/>
+          <text class="lbl" x="466" y="176">team@1 · a supervisor run and its children</text>
+          <text class="small" x="466" y="198">supervisor: only delegate; it combines the answers</text>
+          <text class="small" x="466" y="216">the run records team@1 and its hash</text>
+          <path class="ink" d="M366 216 H444"/><path class="arrowhead" d="M448 216 l-8 -5 v10z"/>
+          <text class="small" x="374" y="208">kind team</text>
+          <rect class="box" x="466" y="236" width="196" height="92" rx="8"/>
+          <text class="lbl" x="478" y="260">logs child</text>
+          <text class="small" x="478" y="280">log_lookup only</text>
+          <text class="small" x="478" y="298">own run ID,</text>
+          <text class="small" x="478" y="314">parent: the supervisor</text>
+          <rect class="box" x="676" y="236" width="196" height="92" rx="8"/>
+          <text class="lbl" x="688" y="260">runbooks child</text>
+          <text class="small" x="688" y="280">runbook_search only</text>
+          <text class="small" x="688" y="298">own run ID,</text>
+          <text class="small" x="688" y="314">parent: the supervisor</text>
+          <rect class="frame" x="676" y="346" width="196" height="76" rx="8"/>
+          <text class="lbl" x="688" y="370">or the specialist</text>
+          <text class="small" x="688" y="390">A2A, card re-checked</text>
+          <text class="small" x="688" y="408">saved as a child run</text>
+          <text class="small" x="466" y="358">both children run in the</text>
+          <text class="small" x="466" y="376">platform's own process;</text>
+          <text class="small" x="466" y="394">when a specialist is pinned,</text>
+          <text class="small" x="466" y="412">it does the runbooks part</text>
+        </svg>
+      </div>
+      <figcaption>One submit, two kinds of agent. A single investigation is one run; a team investigation is a supervisor run with a child run per worker, the Session 06 team now started by definition. Every run records the exact definition it used, and the console lists the children under their parent, as in the screenshot below.</figcaption>
+    </figure>
     <p class="muted">When a pinned remote agent offers the <code>runbooks</code> skill, the reference's team sends its runbooks work there through <code>RemoteSpecialist</code> with the pinned hash, and saves the remote call as a child run of the team's run (<code>HybridSupervisor</code> in <code>agentic_platform/platform.py</code>). No check covers it: summary step 5 shows it in the console.</p>
     <figure>
       <img class="shot" src="console-run-team.png" width="1280" height="710" alt="The reference console&#x27;s run detail for a completed team run: the answer citing log-astro-001 and rb-pool-v1, the event timeline with two delegate calls and a delegation summary, and two child runs, remote_runbooks and logs, 55 fixture tokens each, with the definition team@1 and its full SHA-256 below">
